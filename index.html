@@ -127,6 +127,7 @@ const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,
 Object.assign(DEF,{"view":"sable","pal":2,"sens":0.64,"gamma":0.732,"flo":37,"q":99,"inertia":0.331,"rot":0.291,"strobe":0.093,"relief":1.77,"ring":0.541,"persist":0.638,"bloom":0.457,"drops":0.899,"grainI":1.514,"grains":724,"qual":"haute","hue":0.146,"pure":3.774,"fin":3.441,"info":false,"bezel":true,"eqLo":0.75,"eqMid":0.53,"eqHi":1,"gate":-70,"agc":2.9,"onset":1.9,"cfgV":2,"support":"auto","sandLine":0.86,"sandThick":0.176,"sandRot":1,"sandJit":0.874,"sandDrift":0.981,"sandGlide":0.549,"sandSz":1.445,"sandCol":0,"shape":"carree","plateS":0.69,"plateDrv":0,"plateRot":false,"mat":"alu","plSize":47,"plThick":1,"sqOri":"losange","realAmp":false,"forceV":0.353,"rhy":"temps","shk":1.2,"shkMix":0.241,"auto":"off","rndLock":false,"rndFade":1.2,"toneMidi":86,"toneCtl":"sel","toneSnap":false,"edgeF":0.206,"rimI":0.512,"auraOn":false,"auraCol":2,"auraMode":0,"auraI":1.274,"reach":1.443,"flow":0.8,"rays":6,"breath":0.371,"stars":0.067,"auraSens":1.43,"rotMode":2,"rotStep":22,"rotEase":0.462,"rotDiv":1,"rotAlt":false,"symLock":true,"auraRot":true});
 /* LIGHT = version pour visiteurs (en ligne, envoi) : départ en qualité Équilibrée et 147 000 grains, rendu logiciel détecté,
    puis allègement automatique si l'image ralentit. La version locale garde LIGHT = false. */
+const VERSION='2.9 · 03/12/2026';
 const LIGHT=true;   /* version visiteurs */
 /* MOB : téléphone ou tablette (pas de capture du son des autres applis, GPU plus modeste) ; TOUCH : pointeur grossier, réévalué en direct */
 const MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
@@ -761,20 +762,19 @@ void main(){
 /* Sable : marche aléatoire d'amplitude proportionnelle à la vibration locale + dérive vers les lignes nodales */
 const pSim=prog(VS,`#version 300 es
 precision highp float;out vec4 o;
-uniform sampler2D uP,uF;uniform uint uSeed;uniform float uFS,uJit,uDrift,uDamp,uFs,uRotD,uFloor,uPlate,uShk,uShkM;uniform vec2 uPR,uPL,uFX;
-uint hs(uint x){x^=x>>16;x*=0x7feb352dU;x^=x>>15;x*=0x846ca68bU;x^=x>>16;return x;}
+uniform sampler2D uP,uF;uniform float uSd,uFS,uJit,uDrift,uDamp,uFs,uRotD,uFloor,uPlate,uShk,uShkM;uniform vec2 uPR,uPL,uFX;
+/* hachage tout en flottants (D. Hoskins) : pas d'arithmétique entière, peu fiable sur certains GPU mobiles (Adreno, Mali) */
+vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 void main(){
   ivec2 c=ivec2(gl_FragCoord.xy);vec4 s=texelFetch(uP,c,0);vec2 p=s.xy,v=s.zw;
   float cs=cos(uRotD),sn=sin(uRotD);mat2 Rm=mat2(cs,sn,-sn,cs);p=Rm*p;v=Rm*v;
   vec2 t=p/uFX*.5+.5;float px=1./uFS;
   float e=texture(uF,t).a;
   vec2 ge=vec2(texture(uF,t+vec2(px,0)).a-texture(uF,t-vec2(px,0)).a,texture(uF,t+vec2(0,px)).a-texture(uF,t-vec2(0,px)).a)/(4.*px*uFX);
-  uint a=hs(uint(c.x)*1973U+uint(c.y)*9277U+uSeed*26699U),b=hs(a^0x9e3779b9U);
-  /* 24 bits seulement : certains GPU mobiles convertissent mal les uint ≥ 2³¹ en float (lus comme négatifs → dérive vers le bas à gauche) */
-  vec2 rn=vec2(uvec2(a,b)>>8u)/16777215.*2.-1.;
+  vec3 hh=h33(vec3(vec2(c)+.5,uSd));vec2 rn=hh.xy*2.-1.;
   v=v*uDamp+(rn*(e+uFloor)*uJit-e*ge*uDrift)*uFs;
   /* secousse : les zones qui vibrent sautent davantage ; uShkM = part projetée partout */
-  if(uShk>.001){uint c2=hs(b^0x85ebca6bU),d2=hs(c2);vec2 r2=vec2(uvec2(c2,d2)>>8u)/16777215.*2.-1.;v+=r2*uShk*mix(min(e*1.5,1.),1.,uShkM)*.012*uFs;}
+  if(uShk>.001){vec2 r2=h33(vec3(vec2(c.yx)+17.3,uSd*1.618+7.1)).xy*2.-1.;v+=r2*uShk*mix(min(e*1.5,1.),1.,uShkM)*.012*uFs;}
   float sp=length(v),vm=.02+.03*min(uShk,1.);if(sp>vm)v*=vm/sp;
   p+=v;float rr=length(p);if(rr>(uPlate>.5?9.:.985)){vec2 nn=p/rr;p=nn*.985;v=reflect(v,nn)*.4;}
   if(uPlate>.5){vec2 w=vec2(uPR.x*p.x-uPR.y*p.y,uPR.y*p.x+uPR.x*p.y)/uPL,wv=vec2(uPR.x*v.x-uPR.y*v.y,uPR.y*v.x+uPR.x*v.y);bool hit=false;
@@ -950,7 +950,7 @@ function render(dt){
     gl.useProgram(pSim.p);const s=pSim.u;
     for(let k=0;k<2;k++){
       to(PT[1-pi]);bindT(0,s.uP,PT[pi].t);bindT(1,s.uF,FLD.t);
-      gl.uniform1ui(s.uSeed,(seed=(seed+1)%1000003));gl.uniform1f(s.uFS,FLD.w);gl.uniform1f(s.uJit,.0042*C.sandJit);gl.uniform1f(s.uDrift,.00045*C.sandDrift);gl.uniform1f(s.uRotD,k?0:-dA*C.sandRot);gl.uniform1f(s.uShk,SHK);gl.uniform1f(s.uShkM,C.shkMix);gl.uniform1f(s.uFloor,C.plate&&C.realAmp?0:C.sandThick*.4*Math.min(1,AN.L*2));plateU(s);
+      seed=(seed+1)%1000003;gl.uniform1f(s.uSd,(seed%65521)*.731);gl.uniform1f(s.uFS,FLD.w);gl.uniform1f(s.uJit,.0042*C.sandJit);gl.uniform1f(s.uDrift,.00045*C.sandDrift);gl.uniform1f(s.uRotD,k?0:-dA*C.sandRot);gl.uniform1f(s.uShk,SHK);gl.uniform1f(s.uShkM,C.shkMix);gl.uniform1f(s.uFloor,C.plate&&C.realAmp?0:C.sandThick*.4*Math.min(1,AN.L*2));plateU(s);
       gl.uniform1f(s.uDamp,Math.pow(C.sandGlide,fs/2));gl.uniform1f(s.uFs,fs/2);tri();pi=1-pi;
     }
   }
@@ -1178,6 +1178,7 @@ function buildPanel(){
     else if(s[0]==='qual')h+=`<div class="field"><span>Qualité</span><select id="qual"><option value="legere">Légère</option><option value="equilibree">Équilibrée</option><option value="haute">Haute</option></select></div>`;
     else if(s[0]==='acts')h+=`<div class="row"><button id="bcfgs" title="Télécharge tous les réglages dans un fichier JSON">Enregistrer les réglages</button><button id="bcfgl" title="Charge un fichier JSON de réglages (ou glisser-déposer le fichier sur la fenêtre)">Charger des réglages</button></div>
       <div class="row"><button id="bcap">Capture PNG</button><button id="bbez">Couronne</button><button id="binf">Infos</button><button id="brst">Réinitialiser</button></div>
+      <p class="hint">Cymascope ${VERSION}${LIGHT?" · version visiteurs":""}${MOB?" · mobile":""}</p>
       <p class="hint keys">Espace figer · E réglages · X hasard · W précédent · A aura · F plein écran · C capture · 1 2 3 vues · S secouer · I infos · B couronne · H épingler · P lecture/pause du fichier<br>Cliquer un titre de section la replie. γ = 2/3 : dispersion des ondes capillaires réelles (ω² ∝ k³).</p>`;
     else h+=`<div class="field"><span>${s[1]}</span><input type="range" id="r_${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}"><output id="o_${s[0]}"></output></div>`;
   }
