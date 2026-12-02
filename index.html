@@ -115,7 +115,7 @@ function fatal(t){const f=$('#fatal');f.textContent=t;f.style.display='flex';thr
 let msgT=0;function toast(t,ms){const m=$('#msg');m.textContent=t;m.classList.add('show');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('show'),ms||6000)}
 
 /* ================= Réglages ================= */
-const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,strobe:.35,relief:1,ring:.55,persist:.55,bloom:.8,drops:.7,grainI:1,grains:384,qual:'haute',hue:0,pure:2.5,fin:2.2,info:true,bezel:true,
+const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,strobe:.35,relief:1,ring:.55,persist:.55,bloom:.8,drops:.7,grainI:1,grains:384,qual:'haute',hue:0,pure:2.5,fin:2.2,info:true,bezel:true,bezI:1,
   eqLo:1,eqMid:1,eqHi:1,gate:-68,agc:3,onset:1.9,
   cfgV:2,support:'auto',sandLine:1,sandThick:.15,sandRot:1,sandJit:1,sandDrift:1,sandGlide:.6,sandSz:1,sandCol:0,
   plate:false,sq:false,shape:'auto',plateS:.69,plateDrv:0,plateRot:false,mat:'laiton',plSize:24,plThick:1,sqOri:'losange',realAmp:false,forceV:.35,rhy:'off',shk:.8,shkMix:.25,auto:'off',rndLock:false,rndFade:1.2,toneMidi:69,toneCtl:'sel',toneSnap:false,
@@ -127,7 +127,7 @@ const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,
 Object.assign(DEF,{"view":"sable","pal":2,"sens":0.64,"gamma":0.732,"flo":37,"q":99,"inertia":0.331,"rot":0.291,"strobe":0.093,"relief":1.77,"ring":0.541,"persist":0.638,"bloom":0.457,"drops":0.899,"grainI":1.514,"grains":724,"qual":"haute","hue":0.146,"pure":3.774,"fin":3.441,"info":false,"bezel":true,"eqLo":0.75,"eqMid":0.53,"eqHi":1,"gate":-70,"agc":2.9,"onset":1.9,"cfgV":2,"support":"auto","sandLine":0.86,"sandThick":0.176,"sandRot":1,"sandJit":0.874,"sandDrift":0.981,"sandGlide":0.549,"sandSz":1.445,"sandCol":0,"shape":"carree","plateS":0.69,"plateDrv":0,"plateRot":false,"mat":"alu","plSize":47,"plThick":1,"sqOri":"losange","realAmp":false,"forceV":0.353,"rhy":"temps","shk":1.2,"shkMix":0.241,"auto":"off","rndLock":false,"rndFade":1.2,"toneMidi":86,"toneCtl":"sel","toneSnap":false,"edgeF":0.206,"rimI":0.512,"auraOn":false,"auraCol":2,"auraMode":0,"auraI":1.274,"reach":1.443,"flow":0.8,"rays":6,"breath":0.371,"stars":0.067,"auraSens":1.43,"rotMode":2,"rotStep":22,"rotEase":0.462,"rotDiv":1,"rotAlt":false,"symLock":true,"auraRot":true});
 /* LIGHT = version pour visiteurs (en ligne, envoi) : départ en qualité Équilibrée et 147 000 grains, rendu logiciel détecté,
    puis allègement automatique si l'image ralentit. La version locale garde LIGHT = false. */
-const VERSION='2.9 · 03/12/2026';
+const VERSION='2.10 · 03/12/2026';
 const LIGHT=true;   /* version visiteurs */
 /* MOB : téléphone ou tablette (pas de capture du son des autres applis, GPU plus modeste) ; TOUCH : pointeur grossier, réévalué en direct */
 const MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
@@ -618,7 +618,7 @@ let TOP=[],ROT=0;
 let SHK=0;function shakePulse(k){SHK=Math.max(SHK,C.shk*k)}
 /* ===== Hasard créatif : tirages dans des plages choisies pour rester lisibles ; transitions en fondu sur les réglages continus ;
    enchaînement automatique sur le rythme (temps = noire, mesure = 4 temps) ou toutes les 10 / 30 s ===== */
-const RND_CONT=['hue','ring','relief','fin','persist','bloom','grainI','edgeF','rimI','auraI','reach','rays','flow','breath','stars','sandThick','sandJit','sandDrift',
+const RND_CONT=['bezI','hue','ring','relief','fin','persist','bloom','grainI','edgeF','rimI','auraI','reach','rays','flow','breath','stars','sandThick','sandJit','sandDrift',
   'sandGlide','sandSz','shk','shkMix','rot','rotStep','rotEase','gamma','flo','q','pure','strobe','inertia','plSize','plThick','forceV','drops'];
 const RND_STRUCT=['view','support','shape','sqOri','mat','plSize','plThick','plateDrv','realAmp','forceV','plateRot'];
 let TW=null,HIST=[],AUTOT=0;
@@ -632,7 +632,7 @@ function randCfg(){const o={};
   o.plSize=o.shape==='rect'?Math.round(rU(40,75)):Math.round(rU(15,50));o.plThick=Math.round(rU(.5,3)*10)/10;
   o.plateDrv=o.shape==='ronde'?rW({0:2,1:3}):rW({0:6,1:2.5,2:1.5});o.realAmp=Math.random()<.1;o.forceV=rU(.3,.6);o.plateRot=Math.random()<.15;
   o.pal=rW({0:3,1:2,2:1.5,3:2,4:2});o.hue=Math.random();o.ring=rU(.35,1);o.relief=rU(.6,1.8);o.fin=rU(1.5,3.5);o.persist=rU(.2,.8);o.bloom=rU(.4,1.4);
-  o.edgeF=rU(.05,.35);o.rimI=rU(0,.6);
+  o.bezI=rU(.7,2.2);o.edgeF=rU(.05,.35);o.rimI=rU(0,.6);
   o.auraOn=Math.random()<.85;o.auraCol=rW({0:3,1:2,2:2});o.auraMode=rW({0:1,1:1});o.auraI=rU(.6,1.6);o.reach=rU(.6,1.8);o.rays=Math.round(rU(6,20)*2)/2;
   o.flow=rU(.4,1.8);o.breath=rU(.3,1.5);o.stars=rU(0,1.2);o.auraRot=Math.random()<.6;
   o.sandCol=rW({0:4,1:2,2:2,3:1.5});o.sandThick=rU(0,.4);o.sandJit=rU(.7,1.5);o.sandDrift=rU(.8,2);o.sandGlide=rU(.4,.8);o.sandSz=rU(1,1.6);o.grainI=rU(.7,1.6);
@@ -1015,24 +1015,26 @@ function drawOverlay(){
     o2.font=`${Math.round(13*k)}px Georgia`;o2.fillText(note(CTL.f).nm,x,y0+28*k)}
   if(!C.bezel||C.rect||!AU.ctx||$('#start').classList.contains('hide')===false)return;
   const g=geom(OW,OH),R=g.R,k=OW/innerWidth,bw=AU.ctx.sampleRate/AU.anB.fftSize,n=AU.fB.length;
-  o2.lineWidth=Math.max(1,k*1.1);o2.lineCap='round';
+  /* intensité de la couronne : longueur, épaisseur, opacité et saturation des barres ; les étiquettes s'écartent d'autant */
+  const BI=C.bezI,BS=Math.sqrt(BI),BO=Math.max(0,BI-1)*R*.05;
+  o2.lineWidth=Math.max(1,k*1.1)*(.7+.3*BI);o2.lineCap='round';
   for(let b=0;b<BZ;b++){
     const fa=FMIN*Math.pow(FMAX/FMIN,b/BZ),fb=FMIN*Math.pow(FMAX/FMIN,(b+1)/BZ);
     let i0=Math.floor(fa/bw),i1=Math.max(i0+1,Math.ceil(fb/bw)),m=-200;
     for(let i=i0;i<i1&&i<n;i++)m=Math.max(m,AU.dB[i]);
-    const v=Math.max(0,Math.min(1,(m-(AN.ref-50))/55));if(v<.02)continue;
-    const fm=Math.sqrt(fa*fb),a=fAng(fm),r0=R*1.045,r1=r0+v*v*R*.075,c=Math.cos(a),s=Math.sin(a);
-    o2.strokeStyle=`hsla(${(noteHue(fm)+C.hue)*360},55%,${55+25*v}%,${.15+.6*v})`;
+    const v=Math.max(0,Math.min(1,(m-(AN.ref-50))/55));if(v<.02/BI)continue;
+    const fm=Math.sqrt(fa*fb),a=fAng(fm),r0=R*1.045,r1=r0+Math.min(R*.3,v*v*R*.075*BI),c=Math.cos(a),s=Math.sin(a);
+    o2.strokeStyle=`hsla(${(noteHue(fm)+C.hue)*360},${Math.min(100,55+15*(BI-1))}%,${55+25*v}%,${Math.min(1,(.15+.6*v)*BS)})`;
     o2.beginPath();o2.moveTo(g.cx+c*r0,g.cy+s*r0);o2.lineTo(g.cx+c*r1,g.cy+s*r1);o2.stroke();
   }
   o2.font=`${Math.round(10*k)}px system-ui`;o2.textAlign='center';o2.textBaseline='middle';
   for(let oc=0;oc<=8;oc++){const f=440*Math.pow(2,(12*(oc+2)-69)/12);if(f<FMIN||f>FMAX)continue;
     const a=fAng(f),c=Math.cos(a),s=Math.sin(a);o2.strokeStyle='#e8e4da40';o2.beginPath();o2.moveTo(g.cx+c*R*1.02,g.cy+s*R*1.02);o2.lineTo(g.cx+c*R*1.035,g.cy+s*R*1.035);o2.stroke();
-    o2.fillStyle='#e8e4da40';o2.fillText('Do'+oc,g.cx+c*R*1.24,g.cy+s*R*1.24);}
+    o2.fillStyle='#e8e4da40';o2.fillText('Do'+oc,g.cx+c*(R*1.24+BO),g.cy+s*(R*1.24+BO));}
   o2.font=`${Math.round(12*k)}px Georgia`;
-  AN.peaks.slice(0,4).forEach((p,i)=>{if(p.amp<.12)return;const a=fAng(p.f),c=Math.cos(a),s=Math.sin(a),r=R*1.165;
-    o2.fillStyle=`rgba(232,228,218,${.25+.7*p.amp*(i?0.7:1)})`;o2.fillText(note(p.f).nm,g.cx+c*r,g.cy+s*r);
-    o2.beginPath();o2.arc(g.cx+c*R*1.125,g.cy+s*R*1.125,2*k,0,7);o2.fill()});
+  AN.peaks.slice(0,4).forEach((p,i)=>{if(p.amp<.12)return;const a=fAng(p.f),c=Math.cos(a),s=Math.sin(a),r=R*1.165+BO;
+    o2.fillStyle=`rgba(232,228,218,${Math.min(1,(.25+.7*p.amp*(i?0.7:1))*BS)})`;o2.fillText(note(p.f).nm,g.cx+c*r,g.cy+s*r);
+    o2.beginPath();o2.arc(g.cx+c*(R*1.125+BO),g.cy+s*(R*1.125+BO),2*k*(.7+.3*BI),0,7);o2.fill()});
 }
 let infoT=0;
 function fmtHz(f){return(f<100?f.toFixed(1):Math.round(f)).toString().replace('.',',')+' Hz'}
@@ -1142,6 +1144,7 @@ const SL=[
   ['hue','Teinte',0,1,.01,v=>Math.round(v*360)+'°'],
   ['persist','Persistance',0,.95,.01,v=>Math.round(v*100)+' %'],
   ['bloom','Halo du disque',0,2.5,.01,v=>v.toFixed(2)],
+  ['bezI','Intensité de la couronne',.3,3,.01,v=>v.toFixed(2).replace('.',',')],
   ['h','Machine','mach'],['qual'],['acts']
 ];
 function buildPanel(){
