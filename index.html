@@ -56,6 +56,21 @@ select{flex:1;background:#111;color:var(--ink);border:1px solid #e8e4da44;paddin
 #start small{opacity:.42;max-width:36rem;line-height:1.5;font:12px/1.5 system-ui}
 #msg{position:fixed;left:50%;top:22px;text-align:left;transform:translateX(-50%);z-index:9;background:rgba(20,18,14,.95);border:1px solid #e8c27a77;color:#f0dcb0;padding:10px 16px;border-radius:8px;font:13px/1.5 system-ui;max-width:min(640px,90vw);opacity:0;pointer-events:none;transition:opacity .4s}
 #msg.show{opacity:1}
+/* ===== interface adaptative : écran étroit, écran tactile, paysage bas ===== */
+canvas{touch-action:none}
+@media (max-width:640px){
+  #info{left:12px;top:10px;min-width:0;font-size:11px}#nt{font-size:30px}#nf{margin:4px 0 8px}#ml b{width:58px}#ml span{width:112px}#ml i{max-width:60px}
+  #dock{left:8px;right:8px;bottom:8px;width:auto;max-width:none}
+  #pan{max-height:58vh;padding:6px 10px 12px}
+  .field{flex-wrap:wrap;gap:2px 8px;margin:7px 0}.field>span:first-child{width:100%;font-size:12px}
+  .field input[type=range]{flex:1 1 55%}.field output{width:auto;min-width:70px}.field select{flex:1 1 100%}
+  #bar{padding:6px;gap:5px}
+  #start{gap:.9rem;padding:1.2rem}#start h2{font-size:1.8rem;letter-spacing:.08em}#start p{font-size:.9rem}#start .row{gap:6px}#start button{padding:.7rem .9rem}
+  #msg{top:10px;font-size:12px}
+}
+@media (max-height:480px) and (orientation:landscape){#pan{max-height:70vh}#info{display:none}#start p{display:none}}
+body.touch button{min-height:40px}body.touch select{min-height:38px;font-size:14px}body.touch .field input[type=range]{height:30px}
+body.touch .keys{display:none}body.touch #cam{width:120px;height:90px}
 #fatal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000;z-index:20;padding:3rem;font:14px/1.6 system-ui;white-space:pre-wrap}
 </style>
 <canvas id="gl"></canvas>
@@ -70,7 +85,7 @@ select{flex:1;background:#111;color:var(--ink);border:1px solid #e8e4da44;paddin
     <button data-src="file" title="Lire un fichier audio">Fichier</button>
     <button data-src="demo" title="Signal de démonstration (D)">Démo</button>
     <button data-src="tone" title="Note pure (N) — ← → demi-ton, ↑ ↓ octave">Note</button>
-    <span id="tonebox" style="display:none;gap:4px;align-items:center"><button id="tdn" title="Demi-ton plus bas (←)">◀</button><select id="tnote" style="flex:none;width:128px"></select><select id="tctl" style="flex:none;width:auto" title="Qui règle la note"><option value="sel">Sélecteur</option><option value="souris">Souris</option><option value="main">Main (caméra)</option></select><button id="tres0" title="Résonance précédente de la plaque (Pg↑)">⇤</button><button id="tres1" title="Résonance suivante de la plaque (Pg↓)">⇥</button><button id="tsnap" title="Caler sur les demi-tons (sinon glissando continu)">♯</button><button id="tup" title="Demi-ton plus haut (→)">▶</button></span>
+    <span id="tonebox" style="display:none;gap:4px;align-items:center"><button id="tdn" title="Demi-ton plus bas (←)">◀</button><select id="tnote" style="flex:none;width:128px"></select><select id="tctl" style="flex:none;width:auto" title="Qui règle la note"><option value="sel">Sélecteur</option><option value="souris">Souris / doigt</option><option value="main">Main (caméra)</option></select><button id="tres0" title="Résonance précédente de la plaque (Pg↑)">⇤</button><button id="tres1" title="Résonance suivante de la plaque (Pg↓)">⇥</button><button id="tsnap" title="Caler sur les demi-tons (sinon glissando continu)">♯</button><button id="tup" title="Demi-ton plus haut (→)">▶</button></span>
     <span style="flex:1"></span>
     <button id="bfs" title="Plein écran (F)">Plein écran</button>
     <button id="bfz" title="Figer le motif (Espace)">Figer</button>
@@ -113,7 +128,9 @@ Object.assign(DEF,{"view":"sable","pal":2,"sens":0.64,"gamma":0.732,"flo":37,"q"
 /* LIGHT = version pour visiteurs (en ligne, envoi) : départ en qualité Équilibrée et 147 000 grains, rendu logiciel détecté,
    puis allègement automatique si l'image ralentit. La version locale garde LIGHT = false. */
 const LIGHT=true;   /* version visiteurs */
-if(LIGHT)Object.assign(DEF,{grains:384,qual:'equilibree'});
+/* MOB : téléphone ou tablette (pas de capture du son des autres applis, GPU plus modeste) ; TOUCH : pointeur grossier, réévalué en direct */
+const MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+if(LIGHT)Object.assign(DEF,MOB?{grains:256,qual:'legere',info:false}:{grains:384,qual:'equilibree'});
 let C=Object.assign({},DEF);
 /* démarrage sans échec : si le chargement précédent n'est pas allé au bout (réglages enregistrés qui font planter l'initialisation),
    on repart des valeurs par défaut au lieu de bloquer la page */
@@ -357,11 +374,14 @@ function stopSource(){
   stopHand();
   if(AU.toneOsc){const o=AU.toneOsc;AU.toneOsc=null;try{o.stop(AU.ctx.currentTime+.4)}catch(e){}}
   if(AU.demoOut){const o=AU.demoOut;o.gain.setTargetAtTime(0,AU.ctx.currentTime,.05);setTimeout(()=>o.disconnect(),500);AU.demoOut=null}
-  AU.kind=null;
+  AU.kind=null;keepAwake(false);
 }
 /* Firefox et Safari partagent l'écran mais ne fournissent jamais le son du système : on le dit d'emblée */
 const NAVUA=navigator.userAgent,NOSYS=/Firefox\//.test(NAVUA)||(/Safari\//.test(NAVUA)&&!/Chrome|Chromium|Edg\//.test(NAVUA));
 const NOSYS_MSG=(/Firefox\//.test(NAVUA)?'Firefox':'Ce navigateur')+" ne sait pas capturer le son du système (il partage l'écran sans le son). Ouvrez cette page dans Chrome ou Edge. Ici, vous pouvez utiliser « Micro / entrée » (mixage stéréo, câble virtuel), « Fichier audio », « Démo » ou « Note pure ».";
+let WL=null;async function keepAwake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}
+  else if(!on&&WL){await WL.release();WL=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.kind)keepAwake(true)});
 const SRCN={pc:'Son du PC',in:'Entrée audio',file:'Fichier',demo:'Démo',tone:'Note'};
 async function useSource(kind,arg){
   ensureCtx();
@@ -394,7 +414,7 @@ async function useSource(kind,arg){
       await el.play();AU.label=arg.name.replace(/\.[^.]+$/,'');
     }else if(kind==='demo'){startDemo();AU.label='Démo — accords et gouttes'}
     else if(kind==='tone'){startTone();AU.label=toneLbl();if(C.toneCtl==='main')startHand()}
-    AU.kind=kind;$('#start').classList.add('hide');markSrc();
+    AU.kind=kind;$('#start').classList.add('hide');markSrc();keepAwake(true);
   }catch(e){
     stopSource();markSrc();
     toast(e&&e.name==='NotAllowedError'?'Accès refusé ou partage annulé.':(e&&e.message)||String(e),15000);
@@ -433,8 +453,11 @@ function ctlApply(x,v){x=Math.max(0,Math.min(1,x));v=Math.max(0,Math.min(1,v));C
   if(AU.toneOsc&&AU.ctx){const t=AU.ctx.currentTime;AU.toneOsc.frequency.setTargetAtTime(f,t,C.toneSnap?.012:.03);AU.demoOut.gain.setTargetAtTime(.12*v,t,.05)}
   const now=performance.now();if(now-CTL.lbl>120){CTL.lbl=now;const nn=note(f);
     AU.label='Note — '+(C.toneCtl==='main'?'main':'souris')+' · '+nn.nm+(C.toneSnap?'':' '+(nn.c>=0?'+':'')+nn.c+' c');const sl=$('#tnote');if(sl)sl.value=Math.round(mi)}}
-addEventListener('mousemove',e=>{if(C.toneCtl!=='souris'||AU.kind!=='tone'||(e.target.closest&&e.target.closest('#dock')))return;
-  ctlApply(e.clientX/innerWidth,.15+.85*(1-e.clientY/innerHeight))});
+/* souris ou doigt (pointer events : glisser au doigt sur l'écran règle la note) */
+const ctlPtr=e=>{if(C.toneCtl!=='souris'||AU.kind!=='tone'||(e.target.closest&&e.target.closest('#dock')))return;
+  if(e.pointerType!=='mouse'&&e.type==='pointermove'&&!e.buttons&&!e.pressure)return;
+  ctlApply(e.clientX/innerWidth,.15+.85*(1-e.clientY/innerHeight))};
+addEventListener('pointermove',ctlPtr,{passive:true});addEventListener('pointerdown',ctlPtr,{passive:true});
 async function setCtl(m){C.toneCtl=m;save();if(m!=='main')stopHand();
   if(m!=='sel'&&AU.kind!=='tone')await useSource('tone');else if(m==='main')startHand();
   if(m==='sel'&&AU.toneOsc){setTone(C.toneMidi);AU.demoOut.gain.setTargetAtTime(.12,AU.ctx.currentTime,.05);AU.label=toneLbl()}
@@ -661,7 +684,7 @@ function updateModes(dt,frozen){
 const cv=$('#gl'),ov=$('#ov'),o2=ov.getContext('2d');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,premultipliedAlpha:false,powerPreference:'high-performance'});
 if(!gl)fatal("WebGL2 n'est pas disponible dans ce navigateur.\nUtilisez Chrome ou Edge récents, accélération matérielle activée.");
-if(!gl.getExtension('EXT_color_buffer_float'))fatal("Cette carte graphique ne permet pas le rendu en virgule flottante (EXT_color_buffer_float).");
+if(!gl.getExtension('EXT_color_buffer_float'))fatal("Cette carte graphique ne permet pas le rendu en virgule flottante (EXT_color_buffer_float)."+(MOB?"\nSur téléphone, essayez Chrome à jour ; certains processeurs graphiques mobiles ne le proposent pas.":""));
 function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))fatal('Erreur de shader :\n'+gl.getShaderInfoLog(s));return s}
 function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))fatal('Erreur de liaison :\n'+gl.getProgramInfoLog(p));
@@ -747,10 +770,11 @@ void main(){
   float e=texture(uF,t).a;
   vec2 ge=vec2(texture(uF,t+vec2(px,0)).a-texture(uF,t-vec2(px,0)).a,texture(uF,t+vec2(0,px)).a-texture(uF,t-vec2(0,px)).a)/(4.*px*uFX);
   uint a=hs(uint(c.x)*1973U+uint(c.y)*9277U+uSeed*26699U),b=hs(a^0x9e3779b9U);
-  vec2 rn=vec2(a,b)/4294967295.*2.-1.;
+  /* 24 bits seulement : certains GPU mobiles convertissent mal les uint ≥ 2³¹ en float (lus comme négatifs → dérive vers le bas à gauche) */
+  vec2 rn=vec2(uvec2(a,b)>>8u)/16777215.*2.-1.;
   v=v*uDamp+(rn*(e+uFloor)*uJit-e*ge*uDrift)*uFs;
   /* secousse : les zones qui vibrent sautent davantage ; uShkM = part projetée partout */
-  if(uShk>.001){uint c2=hs(b^0x85ebca6bU),d2=hs(c2);vec2 r2=vec2(c2,d2)/4294967295.*2.-1.;v+=r2*uShk*mix(min(e*1.5,1.),1.,uShkM)*.012*uFs;}
+  if(uShk>.001){uint c2=hs(b^0x85ebca6bU),d2=hs(c2);vec2 r2=vec2(uvec2(c2,d2)>>8u)/16777215.*2.-1.;v+=r2*uShk*mix(min(e*1.5,1.),1.,uShkM)*.012*uFs;}
   float sp=length(v),vm=.02+.03*min(uShk,1.);if(sp>vm)v*=vm/sp;
   p+=v;float rr=length(p);if(rr>(uPlate>.5?9.:.985)){vec2 nn=p/rr;p=nn*.985;v=reflect(v,nn)*.4;}
   if(uPlate>.5){vec2 w=vec2(uPR.x*p.x-uPR.y*p.y,uPR.y*p.x+uPR.x*p.y)/uPL,wv=vec2(uPR.x*v.x-uPR.y*v.y,uPR.y*v.x+uPR.x*v.y);bool hit=false;
@@ -1154,7 +1178,7 @@ function buildPanel(){
     else if(s[0]==='qual')h+=`<div class="field"><span>Qualité</span><select id="qual"><option value="legere">Légère</option><option value="equilibree">Équilibrée</option><option value="haute">Haute</option></select></div>`;
     else if(s[0]==='acts')h+=`<div class="row"><button id="bcfgs" title="Télécharge tous les réglages dans un fichier JSON">Enregistrer les réglages</button><button id="bcfgl" title="Charge un fichier JSON de réglages (ou glisser-déposer le fichier sur la fenêtre)">Charger des réglages</button></div>
       <div class="row"><button id="bcap">Capture PNG</button><button id="bbez">Couronne</button><button id="binf">Infos</button><button id="brst">Réinitialiser</button></div>
-      <p class="hint">Espace figer · E réglages · X hasard · W précédent · A aura · F plein écran · C capture · 1 2 3 vues · S secouer · I infos · B couronne · H épingler · P lecture/pause du fichier<br>Cliquer un titre de section la replie. γ = 2/3 : dispersion des ondes capillaires réelles (ω² ∝ k³).</p>`;
+      <p class="hint keys">Espace figer · E réglages · X hasard · W précédent · A aura · F plein écran · C capture · 1 2 3 vues · S secouer · I infos · B couronne · H épingler · P lecture/pause du fichier<br>Cliquer un titre de section la replie. γ = 2/3 : dispersion des ondes capillaires réelles (ω² ∝ k³).</p>`;
     else h+=`<div class="field"><span>${s[1]}</span><input type="range" id="r_${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}"><output id="o_${s[0]}"></output></div>`;
   }
   close();p.innerHTML=h;
@@ -1227,10 +1251,14 @@ $('#bfz').onclick=()=>{frozen=!frozen;markSrc()};
 function toggleFS(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen().catch(()=>toast('Le plein écran est refusé par ce navigateur.',4000))}
 $('#bfs').onclick=toggleFS;
 document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement,b=$('#bfs');b.classList.toggle('on',on);b.textContent=on?'Quitter le plein écran':'Plein écran'});
-if(NOSYS){const sm=$('#start small');if(sm)sm.innerHTML='⚠ '+NOSYS_MSG;document.querySelectorAll('[data-src="pc"]').forEach(b=>b.title=NOSYS_MSG)}
+if(MOB){document.querySelectorAll('[data-src="pc"]').forEach(b=>b.style.display='none');const mi=document.querySelector('#start [data-src="in"]');if(mi)mi.classList.add('main');
+  const sm=$('#start small');if(sm)sm.textContent="Sur téléphone, le son des autres applications n'est pas accessible : « Micro » écoute la pièce (approchez le téléphone d'une enceinte), ou choisissez Fichier audio, Démo ou Note pure. Rien n'est enregistré ni envoyé."}
+else if(NOSYS){const sm=$('#start small');if(sm)sm.innerHTML='⚠ '+NOSYS_MSG;document.querySelectorAll('[data-src="pc"]').forEach(b=>b.title=NOSYS_MSG)}
 let idleT=0;
 function wake(){document.body.classList.add('active');document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(!$('#dock').matches(':hover')){document.body.classList.remove('active');document.body.classList.add('idle')}},2600)}
-addEventListener('mousemove',wake);addEventListener('mousedown',wake);wake();
+addEventListener('mousemove',wake);addEventListener('mousedown',wake);addEventListener('pointerdown',wake,{passive:true});addEventListener('touchstart',wake,{passive:true});wake();
+/* tactile : bascule en direct (souris branchée sur une tablette, écran tactile d'un portable…) */
+{const mq=matchMedia('(pointer:coarse)'),upd=()=>document.body.classList.toggle('touch',mq.matches||MOB);upd();if(mq.addEventListener)mq.addEventListener('change',upd)}
 addEventListener('keydown',e=>{
   if(e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key.toLowerCase();
