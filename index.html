@@ -2,6 +2,7 @@
 <html lang="fr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cymascope</title>
+<link rel="icon" href="data:,">
 <style>
 :root{--ink:#e8e4da;--line:#e8e4da22}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Georgia,serif;color:var(--ink)}
@@ -107,7 +108,11 @@ const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,
   rotMode:2,rotStep:12,rotEase:.6,rotDiv:1,rotAlt:false,symLock:false,auraRot:true,
   fold:{phys:true,rendu:true}};
 let C=Object.assign({},DEF);
-try{Object.assign(C,JSON.parse(localStorage.getItem('cymascope.cfg')||'{}'))}catch(e){}
+/* démarrage sans échec : si le chargement précédent n'est pas allé au bout (réglages enregistrés qui font planter l'initialisation),
+   on repart des valeurs par défaut au lieu de bloquer la page */
+let BOOTSAFE=false;
+try{BOOTSAFE=localStorage.getItem('cymascope.boot')==='1';localStorage.setItem('cymascope.boot','1')}catch(e){}
+if(!BOOTSAFE)try{Object.assign(C,JSON.parse(localStorage.getItem('cymascope.cfg')||'{}'))}catch(e){}
 C.fold=Object.assign({},DEF.fold,C.fold||{});
 /* migration v2 : le sable suit uniquement les lignes nodales (le mélange avec l'enveloppe le faisait glisser en amas) */
 if(!(C.cfgV>=2)){C.sandLine=1;C.cfgV=2}
@@ -262,7 +267,8 @@ const PH={rz:null,rd:null};
 const RZN=20,RZT=1024,RDW=512,LAMX=1800;
 /* plaque carrée : Ritz 20×20 fonctions de poutre libre-libre ; modes ∫∫φ² = 1 ; poids = φ au point d'excitation */
 /* demi-étendues de la fenêtre (unités de R) : carré 0,69 ; rectangle = tout l'écran moins 4 % */
-function rectL(){const R=Math.min(W,H)*.4;return[W/2/R*.96,H/2/R*.96]}
+/* proportions lues sur la fenêtre (et non sur W, H du canevas, déclarés plus loin : appel possible dès l'initialisation) */
+function rectL(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),R=Math.min(w,h)*.4;return[w/2/R*.96,h/2/R*.96]}
 function rectPhi(){const L=rectL();return Math.round(L[0]/L[1]*100)/100}
 function plateLs(){return C.rect?rectL():[C.plateS,C.plateS]}
 /* bac d'eau rectangulaire plein écran : modes exacts cos(mπu)·cos(nπv) (parois verticales, Neumann), sans dégénérescence ;
@@ -346,6 +352,9 @@ function stopSource(){
   if(AU.demoOut){const o=AU.demoOut;o.gain.setTargetAtTime(0,AU.ctx.currentTime,.05);setTimeout(()=>o.disconnect(),500);AU.demoOut=null}
   AU.kind=null;
 }
+/* Firefox et Safari partagent l'écran mais ne fournissent jamais le son du système : on le dit d'emblée */
+const NAVUA=navigator.userAgent,NOSYS=/Firefox\//.test(NAVUA)||(/Safari\//.test(NAVUA)&&!/Chrome|Chromium|Edg\//.test(NAVUA));
+const NOSYS_MSG=(/Firefox\//.test(NAVUA)?'Firefox':'Ce navigateur')+" ne sait pas capturer le son du système (il partage l'écran sans le son). Ouvrez cette page dans Chrome ou Edge. Ici, vous pouvez utiliser « Micro / entrée » (mixage stéréo, câble virtuel), « Fichier audio », « Démo » ou « Note pure ».";
 const SRCN={pc:'Son du PC',in:'Entrée audio',file:'Fichier',demo:'Démo',tone:'Note'};
 async function useSource(kind,arg){
   ensureCtx();
@@ -353,7 +362,7 @@ async function useSource(kind,arg){
   stopSource();
   try{
     if(kind==='pc'){
-      if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)throw new Error('Ce navigateur ne sait pas capturer le son du système. Utilisez Chrome ou Edge sous Windows.');
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia||NOSYS)throw new Error(NOSYS_MSG);
       const st=await navigator.mediaDevices.getDisplayMedia({
         video:{displaySurface:'monitor',frameRate:1,width:{max:640},height:{max:360}},
         audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},
@@ -1193,6 +1202,7 @@ buildPanel();
 document.querySelectorAll('[data-src]').forEach(b=>b.addEventListener('click',()=>useSource(b.dataset.src)));
 $('#bset').onclick=()=>{$('#pan').classList.toggle('open');if($('#pan').classList.contains('open'))buildPanel();$('#bset').classList.toggle('on',$('#pan').classList.contains('open'))};
 $('#bfz').onclick=()=>{frozen=!frozen;markSrc()};
+if(NOSYS){const sm=$('#start small');if(sm)sm.innerHTML='⚠ '+NOSYS_MSG;document.querySelectorAll('[data-src="pc"]').forEach(b=>b.title=NOSYS_MSG)}
 let idleT=0;
 function wake(){document.body.classList.add('active');document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(!$('#dock').matches(':hover')){document.body.classList.remove('active');document.body.classList.add('idle')}},2600)}
 addEventListener('mousemove',wake);addEventListener('mousedown',wake);wake();
@@ -1219,6 +1229,8 @@ addEventListener('keydown',e=>{
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();const j=[...e.dataTransfer.files].find(f=>/\.json$/i.test(f.name)||f.type==='application/json');if(j){importCfg(j);return}const f=[...e.dataTransfer.files].find(f=>/^audio\//.test(f.type)||/\.(mp3|wav|ogg|flac|m4a)$/i.test(f.name));if(f)useSource('file',f)});
 let FRAMES=0;
+try{localStorage.setItem('cymascope.boot','0')}catch(e){}
+if(BOOTSAFE)setTimeout(()=>toast('Le chargement précédent avait échoué : réglages par défaut rétablis (vos anciens réglages ont été remplacés).',9000),600);
 window.CYMA={BEAT,get ROTO(){return ROTO},get FRAMES(){return FRAMES},AN,MODES,get TOP(){return TOP},C,useSource};
 </script>
 </html>
