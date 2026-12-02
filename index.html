@@ -53,7 +53,7 @@ select{flex:1;background:#111;color:var(--ink);border:1px solid #e8e4da44;paddin
 #start button{padding:.85rem 1.4rem;font-size:.78rem;border-radius:0}
 #start button.main{border-color:#e8e4dacc;background:#e8e4da14}
 #start small{opacity:.42;max-width:36rem;line-height:1.5;font:12px/1.5 system-ui}
-#msg{position:fixed;left:50%;top:22px;transform:translateX(-50%);z-index:9;background:rgba(20,18,14,.95);border:1px solid #e8c27a77;color:#f0dcb0;padding:10px 16px;border-radius:8px;font:13px/1.5 system-ui;max-width:min(640px,90vw);opacity:0;pointer-events:none;transition:opacity .4s}
+#msg{position:fixed;left:50%;top:22px;text-align:left;transform:translateX(-50%);z-index:9;background:rgba(20,18,14,.95);border:1px solid #e8c27a77;color:#f0dcb0;padding:10px 16px;border-radius:8px;font:13px/1.5 system-ui;max-width:min(640px,90vw);opacity:0;pointer-events:none;transition:opacity .4s}
 #msg.show{opacity:1}
 #fatal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000;z-index:20;padding:3rem;font:14px/1.6 system-ui;white-space:pre-wrap}
 </style>
@@ -85,7 +85,7 @@ select{flex:1;background:#111;color:var(--ink);border:1px solid #e8e4da44;paddin
     <button data-src="demo">Démo</button>
     <button data-src="tone">Note pure</button>
   </div>
-  <small>Son du PC : dans la fenêtre de partage, choisissez « Écran entier » puis cochez « Partager aussi l'audio du système ». Rien n'est enregistré ni envoyé, l'image du bureau est ignorée.</small>
+  <small>Son du PC : dans la fenêtre de partage, onglet « Écran entier », activez « Partager aussi l'audio du système » (en bas) puis Partager. Autre possibilité : partager l'onglet qui joue la musique (YouTube…) avec son audio. Rien n'est enregistré ni envoyé, l'image est ignorée.</small>
 </div>
 <div id="msg"></div>
 <div id="fatal"></div>
@@ -355,11 +355,15 @@ async function useSource(kind,arg){
     if(kind==='pc'){
       if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)throw new Error('Ce navigateur ne sait pas capturer le son du système. Utilisez Chrome ou Edge sous Windows.');
       const st=await navigator.mediaDevices.getDisplayMedia({
-        video:{frameRate:1,width:{max:640},height:{max:360}},
+        video:{displaySurface:'monitor',frameRate:1,width:{max:640},height:{max:360}},
         audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},
-        systemAudio:'include',selfBrowserSurface:'exclude',surfaceSwitching:'exclude',monitorTypeSurfaces:'include'});
+        systemAudio:'include',windowAudio:'system',selfBrowserSurface:'exclude',surfaceSwitching:'exclude',monitorTypeSurfaces:'include'});
       const at=st.getAudioTracks();
-      if(!at.length){st.getTracks().forEach(t=>t.stop());throw new Error("Aucun son reçu. Relancez « Son du PC », choisissez « Écran entier » et cochez « Partager aussi l'audio du système ».")}
+      if(!at.length){const vt=st.getVideoTracks()[0],sf=vt&&vt.getSettings?vt.getSettings().displaySurface:'';st.getTracks().forEach(t=>t.stop());
+        throw new Error(sf==='monitor'?"L'écran a été partagé, mais sans le son. Relancez « Son du PC » et, dans la fenêtre de partage, activez l'interrupteur « Partager aussi l'audio du système » (en bas) avant de cliquer sur Partager. Sur Mac, ce son n'est pas disponible : partagez plutôt l'onglet qui joue la musique."
+          :sf==='window'?"Une fenêtre a été partagée : Chrome ne transmet pas son son. Relancez « Son du PC » et choisissez « Écran entier » + « Partager aussi l'audio du système », ou l'onglet qui joue la musique + « Partager aussi l'audio de l'onglet »."
+          :sf==='browser'?"Un onglet a été partagé sans son. Relancez « Son du PC », choisissez l'onglet et laissez cochée la case « Partager aussi l'audio de l'onglet »."
+          :"Aucun son reçu. Relancez « Son du PC », choisissez « Écran entier » et activez « Partager aussi l'audio du système » (ou partagez l'onglet qui joue la musique, avec son audio).")}
       AU.stream=st;AU.src=AU.ctx.createMediaStreamSource(new MediaStream(at));AU.src.connect(AU.in);
       st.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(AU.stream===st){stopSource();markSrc();toast('Partage du son arrêté.')}}));
       AU.label='Son du PC';
@@ -377,7 +381,7 @@ async function useSource(kind,arg){
     AU.kind=kind;$('#start').classList.add('hide');markSrc();
   }catch(e){
     stopSource();markSrc();
-    toast(e&&e.name==='NotAllowedError'?'Accès refusé ou partage annulé.':(e&&e.message)||String(e),9000);
+    toast(e&&e.name==='NotAllowedError'?'Accès refusé ou partage annulé.':(e&&e.message)||String(e),15000);
   }
 }
 async function listDevices(){
