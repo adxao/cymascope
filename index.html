@@ -127,7 +127,7 @@ const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,
 Object.assign(DEF,{"view":"sable","pal":2,"sens":0.64,"gamma":0.732,"flo":37,"q":99,"inertia":0.331,"rot":0.291,"strobe":0.093,"relief":1.77,"ring":0.541,"persist":0.638,"bloom":0.457,"drops":0.899,"grainI":1.514,"grains":724,"qual":"haute","hue":0.146,"pure":3.774,"fin":3.441,"info":false,"bezel":true,"eqLo":0.75,"eqMid":0.53,"eqHi":1,"gate":-70,"agc":2.9,"onset":1.9,"cfgV":2,"support":"auto","sandLine":0.86,"sandThick":0.176,"sandRot":1,"sandJit":0.874,"sandDrift":0.981,"sandGlide":0.549,"sandSz":1.445,"sandCol":0,"shape":"carree","plateS":0.69,"plateDrv":0,"plateRot":false,"mat":"alu","plSize":47,"plThick":1,"sqOri":"losange","realAmp":false,"forceV":0.353,"rhy":"temps","shk":1.2,"shkMix":0.241,"auto":"off","rndLock":false,"rndFade":1.2,"toneMidi":86,"toneCtl":"sel","toneSnap":false,"edgeF":0.206,"rimI":0.512,"auraOn":false,"auraCol":2,"auraMode":0,"auraI":1.274,"reach":1.443,"flow":0.8,"rays":6,"breath":0.371,"stars":0.067,"auraSens":1.43,"rotMode":2,"rotStep":22,"rotEase":0.462,"rotDiv":1,"rotAlt":false,"symLock":true,"auraRot":true});
 /* LIGHT = version pour visiteurs (en ligne, envoi) : départ en qualité Équilibrée et 147 000 grains, rendu logiciel détecté,
    puis allègement automatique si l'image ralentit. La version locale garde LIGHT = false. */
-const VERSION='2.10 · 03/12/2026';
+const VERSION='2.11 · 03/12/2026';
 const LIGHT=true;   /* version visiteurs */
 /* MOB : téléphone ou tablette (pas de capture du son des autres applis, GPU plus modeste) ; TOUCH : pointeur grossier, réévalué en direct */
 const MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
@@ -1016,14 +1016,14 @@ function drawOverlay(){
   if(!C.bezel||C.rect||!AU.ctx||$('#start').classList.contains('hide')===false)return;
   const g=geom(OW,OH),R=g.R,k=OW/innerWidth,bw=AU.ctx.sampleRate/AU.anB.fftSize,n=AU.fB.length;
   /* intensité de la couronne : longueur, épaisseur, opacité et saturation des barres ; les étiquettes s'écartent d'autant */
-  const BI=C.bezI,BS=Math.sqrt(BI),BO=Math.max(0,BI-1)*R*.05;
+  const BI=C.bezI,BS=Math.sqrt(BI),BO=Math.min(R*.4,Math.max(0,BI*BI-1)*R*.03);
   o2.lineWidth=Math.max(1,k*1.1)*(.7+.3*BI);o2.lineCap='round';
   for(let b=0;b<BZ;b++){
     const fa=FMIN*Math.pow(FMAX/FMIN,b/BZ),fb=FMIN*Math.pow(FMAX/FMIN,(b+1)/BZ);
     let i0=Math.floor(fa/bw),i1=Math.max(i0+1,Math.ceil(fb/bw)),m=-200;
     for(let i=i0;i<i1&&i<n;i++)m=Math.max(m,AU.dB[i]);
     const v=Math.max(0,Math.min(1,(m-(AN.ref-50))/55));if(v<.02/BI)continue;
-    const fm=Math.sqrt(fa*fb),a=fAng(fm),r0=R*1.045,r1=r0+Math.min(R*.3,v*v*R*.075*BI),c=Math.cos(a),s=Math.sin(a);
+    const fm=Math.sqrt(fa*fb),a=fAng(fm),r0=R*1.045,r1=r0+Math.min(R*1.1,v*v*R*.075*BI*BI),c=Math.cos(a),s=Math.sin(a);
     o2.strokeStyle=`hsla(${(noteHue(fm)+C.hue)*360},${Math.min(100,55+15*(BI-1))}%,${55+25*v}%,${Math.min(1,(.15+.6*v)*BS)})`;
     o2.beginPath();o2.moveTo(g.cx+c*r0,g.cy+s*r0);o2.lineTo(g.cx+c*r1,g.cy+s*r1);o2.stroke();
   }
@@ -1144,7 +1144,7 @@ const SL=[
   ['hue','Teinte',0,1,.01,v=>Math.round(v*360)+'°'],
   ['persist','Persistance',0,.95,.01,v=>Math.round(v*100)+' %'],
   ['bloom','Halo du disque',0,2.5,.01,v=>v.toFixed(2)],
-  ['bezI','Intensité de la couronne',.3,3,.01,v=>v.toFixed(2).replace('.',',')],
+  ['bezI','Intensité de la couronne',.3,4,.01,v=>v.toFixed(2).replace('.',',')],
   ['h','Machine','mach'],['qual'],['acts']
 ];
 function buildPanel(){
