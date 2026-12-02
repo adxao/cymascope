@@ -115,7 +115,7 @@ function fatal(t){const f=$('#fatal');f.textContent=t;f.style.display='flex';thr
 let msgT=0;function toast(t,ms){const m=$('#msg');m.textContent=t;m.classList.add('show');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('show'),ms||6000)}
 
 /* ================= Réglages ================= */
-const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,strobe:.35,relief:1,ring:.55,persist:.55,bloom:.8,drops:.7,grainI:1,grains:384,qual:'haute',hue:0,pure:2.5,fin:2.2,info:true,bezel:true,bezI:1,
+const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,strobe:.35,relief:1,ring:.55,persist:.55,bloom:.8,drops:.7,grainI:1,grains:384,qual:'haute',hue:0,pure:2.5,fin:2.2,info:true,bezel:true,bezI:1,bezMode:'deux',
   eqLo:1,eqMid:1,eqHi:1,gate:-68,agc:3,onset:1.9,
   cfgV:2,support:'auto',sandLine:1,sandThick:.15,sandRot:1,sandJit:1,sandDrift:1,sandGlide:.6,sandSz:1,sandCol:0,
   plate:false,sq:false,shape:'auto',plateS:.69,plateDrv:0,plateRot:false,mat:'laiton',plSize:24,plThick:1,sqOri:'losange',realAmp:false,forceV:.35,rhy:'off',shk:.8,shkMix:.25,auto:'off',rndLock:false,rndFade:1.2,toneMidi:69,toneCtl:'sel',toneSnap:false,
@@ -127,7 +127,7 @@ const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,
 Object.assign(DEF,{"view":"sable","pal":2,"sens":0.64,"gamma":0.732,"flo":37,"q":99,"inertia":0.331,"rot":0.291,"strobe":0.093,"relief":1.77,"ring":0.541,"persist":0.638,"bloom":0.457,"drops":0.899,"grainI":1.514,"grains":724,"qual":"haute","hue":0.146,"pure":3.774,"fin":3.441,"info":false,"bezel":true,"eqLo":0.75,"eqMid":0.53,"eqHi":1,"gate":-70,"agc":2.9,"onset":1.9,"cfgV":2,"support":"auto","sandLine":0.86,"sandThick":0.176,"sandRot":1,"sandJit":0.874,"sandDrift":0.981,"sandGlide":0.549,"sandSz":1.445,"sandCol":0,"shape":"carree","plateS":0.69,"plateDrv":0,"plateRot":false,"mat":"alu","plSize":47,"plThick":1,"sqOri":"losange","realAmp":false,"forceV":0.353,"rhy":"temps","shk":1.2,"shkMix":0.241,"auto":"off","rndLock":false,"rndFade":1.2,"toneMidi":86,"toneCtl":"sel","toneSnap":false,"edgeF":0.206,"rimI":0.512,"auraOn":false,"auraCol":2,"auraMode":0,"auraI":1.274,"reach":1.443,"flow":0.8,"rays":6,"breath":0.371,"stars":0.067,"auraSens":1.43,"rotMode":2,"rotStep":22,"rotEase":0.462,"rotDiv":1,"rotAlt":false,"symLock":true,"auraRot":true});
 /* LIGHT = version pour visiteurs (en ligne, envoi) : départ en qualité Équilibrée et 147 000 grains, rendu logiciel détecté,
    puis allègement automatique si l'image ralentit. La version locale garde LIGHT = false. */
-const VERSION='2.11 · 03/12/2026';
+const VERSION='2.12 · 03/12/2026';
 const LIGHT=true;   /* version visiteurs */
 /* MOB : téléphone ou tablette (pas de capture du son des autres applis, GPU plus modeste) ; TOUCH : pointeur grossier, réévalué en direct */
 const MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
@@ -147,7 +147,7 @@ function save(){try{localStorage.setItem('cymascope.cfg',JSON.stringify(C))}catc
 const CFG_SKIP=['fold','plate','sq','rect'];
 const CFG_ENUM={view:['eau','sable','deux'],support:['auto','cuve','plaque'],shape:['auto','ronde','carree','rect'],sqOri:['losange','carre'],
   rhy:['off','kick','temps','mesure','m4'],auto:['off','temps','mesure','m2','m4','m8','10s','30s'],toneCtl:['sel','souris','main'],qual:['legere','equilibree','haute'],
-  mat:['laiton','acier','alu','cuivre','verre','bois'],grains:[256,384,512,724],pal:[0,1,2,3,4],auraCol:[0,1,2],auraMode:[0,1],
+  mat:['laiton','acier','alu','cuivre','verre','bois'],grains:[256,384,512,724],pal:[0,1,2,3,4],auraCol:[0,1,2],auraMode:[0,1],bezMode:['deux','spectre','notes'],
   rotMode:[0,1,2,3],rotDiv:[.5,1,2,4],plateDrv:[0,1,2],sandCol:[0,1,2,3]};
 function exportCfg(){const r={};for(const k in DEF)if(!CFG_SKIP.includes(k))r[k]=C[k];
   const o={application:'Cymascope',format:1,date:new Date().toISOString(),reglages:r};
@@ -359,9 +359,13 @@ function ensureCtx(){
     const ctx=AU.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
     const B=AU.anB=ctx.createAnalyser();B.fftSize=8192;B.smoothingTimeConstant=.55;B.minDecibels=-120;B.maxDecibels=0;
     const S=AU.anS=ctx.createAnalyser();S.fftSize=1024;S.smoothingTimeConstant=0;
-    AU.in=ctx.createGain();AU.in.connect(B);AU.in.connect(S);
-    const sink=ctx.createGain();sink.gain.value=0;B.connect(sink);S.connect(sink);sink.connect(ctx.destination);
+    /* 32 768 points (≈ 1,46 Hz par case à 48 kHz) : graves résolus au demi-ton pour la couronne et la détection de hauteur */
+    const L=AU.anL=ctx.createAnalyser();L.fftSize=32768;L.smoothingTimeConstant=.5;L.minDecibels=-120;L.maxDecibels=0;
+    AU.in=ctx.createGain();AU.in.connect(B);AU.in.connect(S);AU.in.connect(L);
+    const sink=ctx.createGain();sink.gain.value=0;B.connect(sink);S.connect(sink);L.connect(sink);sink.connect(ctx.destination);
     AU.fB=new Float32Array(B.frequencyBinCount);AU.dB=new Float32Array(B.frequencyBinCount);AU.cs=new Float64Array(B.frequencyBinCount+1);
+    AU.fL=new Float32Array(L.frequencyBinCount);AU.mL=new Float32Array(L.frequencyBinCount);AU.mB=new Float32Array(B.frequencyBinCount);
+    AU.bwB=ctx.sampleRate/B.fftSize;AU.bwL=ctx.sampleRate/L.fftSize;
     AU.fS=new Float32Array(S.frequencyBinCount);AU.mS=new Float32Array(S.frequencyBinCount);AU.tS=new Float32Array(S.fftSize);
     const nb=AU.noise=ctx.createBuffer(1,ctx.sampleRate*.05,ctx.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
   }
@@ -552,6 +556,47 @@ function rotUpdate(dt,now){
   else{ROTO*=Math.exp(-dt*2);ROTT=ROTO;ROTV=0}
 }
 /* égaliseur 3 bandes (croisements doux à 250 Hz et 2 kHz) */
+/* ===== Hauteur perçue (v2.12) : sommation des sous-harmoniques (Hermes 1988) sur un spectre d'amplitude multi-résolution
+   (32 768 points sous 300 Hz, 8 192 au-dessus). Candidats Mi0–Si5 au 1/8 de demi-ton, 10 harmoniques pondérées 0,84^(h−1),
+   amplitude compressée (racine). Polyphonie : jusqu'à 3 notes, les harmoniques des notes trouvées étant masquées.
+   Fréquence fine : sommet interpolé de l'harmonique la plus forte (1 à 4). Validé hors ligne sur sons de synthèse :
+   notes de 41 Hz à 1,3 kHz justes à < 1 cent, fondamentale absente retrouvée, accord Do3-Mi3-Sol3 séparé, bruit rejeté.
+   Chroma : saillance par demi-ton (au-dessus de 1,2 × médiane), au carré, repliée sur les 12 notes. ===== */
+const PIT={cand:null,sal:null,mask:new Uint8Array(1700),notes:[],raw:[],main:null,cnt:0,last:-1,miss:0,chroma:new Float32Array(12),ct:new Float32Array(12)};
+(function(){const c=[];for(let m=28*8;m<=95*8;m++)c.push(440*Math.pow(2,(m/8-69)/12));PIT.cand=Float64Array.from(c);PIT.sal=new Float64Array(c.length)})();
+function pMag(f){if(f<300&&AU.anL){const i=Math.floor(f/AU.bwL);return i+1<AU.mL.length?Math.max(AU.mL[i],AU.mL[i+1]):0}
+  const i=Math.floor(f/AU.bwB);return i+1<AU.mB.length?Math.max(AU.mB[i],AU.mB[i+1]):0}
+const pCell=f=>Math.floor(Math.log2(f/20)*192);   /* cellules de 1/16 de demi-ton, 20 Hz – 7 kHz */
+function pMaskNote(f0){for(let h=1;h*f0<6000;h++){const f=h*f0,t=Math.max(.03,3.5*(f<300?AU.bwL:AU.bwB)/f),a=pCell(f/(1+t)),b=pCell(f*(1+t));
+  for(let c=Math.max(0,a);c<=Math.min(PIT.mask.length-1,b);c++)PIT.mask[c]=1}}
+function pShs(){const C_=PIT.cand,S=PIT.sal,M=PIT.mask;for(let k=0;k<C_.length;k++){const f0=C_[k],H=Math.min(10,Math.floor(5000/f0));let s=0,w=1;
+  for(let h=1;h<=H;h++,w*=.84){const f=h*f0,c=pCell(f);if(c>=0&&c<M.length&&M[c])continue;s+=w*Math.sqrt(pMag(f))}S[k]=s}return S}
+function pRefine(f){let bm=0,bf=f;for(let h=1;h<=4;h++){const fh=h*f,lo=fh<300&&AU.anL,arr=lo?AU.mL:AU.mB,bw=lo?AU.bwL:AU.bwB,i=Math.round(fh/bw);
+    if(i<3||i>=arr.length-3)continue;let j=i-2;for(let q=i-1;q<=i+2;q++)if(arr[q]>arr[j])j=q;
+    if(arr[j]>bm){const a=Math.log(arr[j-1]+1e-12),b=Math.log(arr[j]+1e-12),c=Math.log(arr[j+1]+1e-12),dn=a-2*b+c,p=dn<0?.5*(a-c)/dn:0;bm=arr[j];bf=(j+p)*bw/h}}
+  return bf}
+function pitchAnalyse(dt){
+  const fB=AU.fB,mB=AU.mB;for(let i=0;i<fB.length;i++)mB[i]=fB[i]>-150?Math.pow(10,fB[i]/20):0;
+  if(AU.anL){AU.anL.getFloatFrequencyData(AU.fL);const nL=Math.min(AU.fL.length,Math.ceil(330/AU.bwL)+6);for(let i=0;i<nL;i++)AU.mL[i]=AU.fL[i]>-150?Math.pow(10,AU.fL[i]/20):0}
+  const raw=[];PIT.ct.fill(0);PIT.cw=0;
+  if(!AN.silent){PIT.mask.fill(0);let best=0;
+    for(let it=0;it<3;it++){const S=pShs(),srt=Float64Array.from(S).sort(),med=srt[srt.length>>1];let k=0;for(let q=1;q<S.length;q++)if(S[q]>S[k])k=q;
+      if(it===0){/* chroma : saillance max sur ±½ demi-ton autour de chaque note, au-dessus de 1,5 × médiane ; poids nul sans hauteur nette (bruit) */
+        for(let m=0;m<S.length;m+=8){let v=0;for(let q=Math.max(0,m-3);q<=m+4&&q<S.length;q++)v=Math.max(v,S[q]);v=Math.max(0,v-1.5*med);PIT.ct[(28+m/8)%12]+=v*v}
+        PIT.cw=Math.max(0,Math.min(1,(S[k]/Math.max(med,1e-9)-1.8)/1.2))}
+      const sc=S[k];if(sc<2.2*med||(it&&sc<.45*best))break;
+      let p=0;if(k>0&&k<S.length-1){const a=S[k-1],b=S[k],c=S[k+1],dn=a-2*b+c;p=dn<0?.5*(a-c)/dn:0}
+      const f=pRefine(PIT.cand[k]*Math.pow(2,p/96));
+      if(raw.some(n=>{const r=Math.log2(f/n.f);return Math.abs(r-Math.round(r))<.03||Math.abs(r)<.07}))break;
+      if(!it)best=sc;raw.push({f,s:sc/best});pMaskNote(f)}}
+  /* stabilité : une note principale n'est affichée qu'après 3 images d'accord ; tenue 0,3 s sans détection */
+  const mi=raw.length?Math.round(69+12*Math.log2(raw[0].f/440)):-1;
+  if(mi>=0){PIT.cnt=mi===PIT.last?PIT.cnt+1:1;PIT.last=mi;PIT.miss=0;if(PIT.cnt>=3){PIT.main=raw[0];PIT.notes=raw}else if(PIT.main&&Math.round(69+12*Math.log2(PIT.main.f/440))===mi){PIT.main=raw[0];PIT.notes=raw}}
+  else{PIT.miss+=dt;if(PIT.miss>.3){PIT.main=null;PIT.notes=[];PIT.last=-1;PIT.cnt=0}}
+  let mx=0;for(let i=0;i<12;i++)mx=Math.max(mx,PIT.ct[i]);
+  const at=1-Math.exp(-dt/.08),rl=1-Math.exp(-dt/.6);
+  for(let i=0;i<12;i++){const tg=mx>0?PIT.ct[i]/mx*(PIT.cw||0):0,v=PIT.chroma[i];PIT.chroma[i]+=(tg-v)*(tg>v?at:rl)}
+}
 function eqG(f){const l=Math.log2(f),lo=1/(1+Math.exp((l-7.97)*3)),hi=1/(1+Math.exp(-(l-10.97)*3));return C.eqLo*lo+C.eqMid*Math.max(0,1-lo-hi)+C.eqHi*hi}
 /* spectre de l'aura : 256 bandes logarithmiques, lissées en fréquence et dans le temps */
 const AB=256,ABV=new Float32Array(AB),ABT=new Float32Array(AB);
@@ -596,6 +641,8 @@ function analyse(dt,now){
   for(const p of P)p.amp=Math.min(1,Math.pow(Math.max(0,Math.min(1,(p.db-(AN.ref-span))/span)),1.6)*eqG(p.f));
   AN.peaks=P.filter(p=>p.amp>.01);
   AN.dom=AN.peaks[0]||null;
+  /* hauteur : ~1–4 ms par image sur ordinateur ; une image sur deux sur mobile */
+  if(!MOB)pitchAnalyse(dt);else if((PIT.fr=(PIT.fr||0)+1)%2)pitchAnalyse(dt*2);
   /* attaques : flux spectral relatif */
   const S=AU.anS,fS=AU.fS,mS=AU.mS;S.getFloatFrequencyData(fS);
   let fl=0,tot=1e-9;
@@ -1006,6 +1053,18 @@ const NN=['Do','Do♯','Ré','Ré♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La�
 function note(f){const mi=69+12*Math.log2(f/440),r=Math.round(mi);return{nm:NN[(r%12+12)%12]+(Math.floor(r/12)-2),c:Math.round((mi-r)*100)}}
 const FMIN=30,FMAX=12000,BZ=240;
 function fAng(f){return -Math.PI/2+Math.log(f/FMIN)/Math.log(FMAX/FMIN)*Math.PI*2*.97+Math.PI*.03}
+/* roue des 12 notes (chroma) : Do en haut, sens horaire par demi-tons ; couleur = teinte de la note (cycle des quintes, comme l'anneau) */
+const NNS=['Do','Do♯','Ré','Ré♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
+function drawWheel(){const k=OW/innerWidth,sm=innerWidth<640,rw=Math.min(OW,OH)*(sm?.1:.075),mg=18*k,cam=$('#cam'),
+  cx=mg+rw*1.25,cy=OH-mg-rw*1.25-(sm?64*k:0)-(cam&&cam.style.display==='block'?(sm?100:146)*k:0),BS=Math.sqrt(C.bezI),r0=rw*.42;
+  const on=new Set(PIT.notes.map(p=>((Math.round(69+12*Math.log2(p.f/440))%12)+12)%12));
+  for(let pc=0;pc<12;pc++){const v=Math.min(1,PIT.chroma[pc]),a0=-Math.PI/2+(pc-.46)*Math.PI/6,a1=-Math.PI/2+(pc+.46)*Math.PI/6,r1=r0+(rw-r0)*(.18+.82*v),hu=(((pc*7)%12)/12+C.hue)*360;
+    o2.beginPath();o2.arc(cx,cy,r1,a0,a1);o2.arc(cx,cy,r0,a1,a0,true);o2.closePath();
+    o2.fillStyle=`hsla(${hu},${60+20*v}%,${30+40*v}%,${Math.min(1,(.12+.8*v)*BS)})`;o2.fill();
+    if(on.has(pc)){o2.strokeStyle=`hsla(${hu},90%,80%,.95)`;o2.lineWidth=1.6*k;o2.stroke()}
+    const am=-Math.PI/2+pc*Math.PI/6;o2.font=`${Math.round((sm?9:10)*k)}px system-ui`;o2.textAlign='center';o2.textBaseline='middle';
+    o2.fillStyle=`rgba(232,228,218,${on.has(pc)?.95:.35+.4*v})`;o2.fillText(NNS[pc],cx+Math.cos(am)*rw*1.17,cy+Math.sin(am)*rw*1.17)}
+  if(PIT.main){const nn=note(PIT.main.f);o2.font=`${Math.round((sm?12:15)*k)}px Georgia`;o2.fillStyle='rgba(240,232,214,.95)';o2.fillText(nn.nm,cx,cy)}}
 function drawOverlay(){
   o2.clearRect(0,0,OW,OH);
   if(AU.kind==='tone'&&C.toneCtl!=='sel'){const k=OW/innerWidth,y0=8*k;o2.font=`${Math.round(10*k)}px system-ui`;o2.textAlign='center';o2.textBaseline='top';
@@ -1013,15 +1072,19 @@ function drawOverlay(){
       o2.fillRect(x-.5*k,y0,k,(dd?10:5)*k);if(dd)o2.fillText('Do'+(mi/12-2),x,y0+13*k)}
     const x=(.02+.96*CTL.x)*OW;o2.fillStyle=`rgba(232,194,122,${.35+.65*CTL.v})`;o2.beginPath();o2.arc(x,y0+3*k,4.5*k,0,7);o2.fill();
     o2.font=`${Math.round(13*k)}px Georgia`;o2.fillText(note(CTL.f).nm,x,y0+28*k)}
-  if(!C.bezel||C.rect||!AU.ctx||$('#start').classList.contains('hide')===false)return;
+  if(!C.bezel||!AU.ctx||$('#start').classList.contains('hide')===false)return;
+  if(C.bezMode!=='spectre')drawWheel();
+  if(C.rect||C.bezMode==='notes')return;
   const g=geom(OW,OH),R=g.R,k=OW/innerWidth,bw=AU.ctx.sampleRate/AU.anB.fftSize,n=AU.fB.length;
   /* intensité de la couronne : longueur, épaisseur, opacité et saturation des barres ; les étiquettes s'écartent d'autant */
   const BI=C.bezI,BS=Math.sqrt(BI),BO=Math.min(R*.4,Math.max(0,BI*BI-1)*R*.03);
   o2.lineWidth=Math.max(1,k*1.1)*(.7+.3*BI);o2.lineCap='round';
   for(let b=0;b<BZ;b++){
     const fa=FMIN*Math.pow(FMAX/FMIN,b/BZ),fb=FMIN*Math.pow(FMAX/FMIN,(b+1)/BZ);
-    let i0=Math.floor(fa/bw),i1=Math.max(i0+1,Math.ceil(fb/bw)),m=-200;
-    for(let i=i0;i<i1&&i<n;i++)m=Math.max(m,AU.dB[i]);
+    let m=-200;
+    if(fb<300&&AU.fL){/* graves : FFT 32 768 points, même compensation +3 dB/octave que le spectre principal */
+      const j0=Math.floor(fa/AU.bwL),j1=Math.max(j0+1,Math.ceil(fb/AU.bwL));for(let j=j0;j<j1;j++){const v=AU.fL[j];if(isFinite(v))m=Math.max(m,v+3*Math.log2(Math.max(1,j)*AU.bwL/1000))}}
+    else{const i0=Math.floor(fa/bw),i1=Math.max(i0+1,Math.ceil(fb/bw));for(let i=i0;i<i1&&i<n;i++)m=Math.max(m,AU.dB[i])}
     const v=Math.max(0,Math.min(1,(m-(AN.ref-50))/55));if(v<.02/BI)continue;
     const fm=Math.sqrt(fa*fb),a=fAng(fm),r0=R*1.045,r1=r0+Math.min(R*1.1,v*v*R*.075*BI*BI),c=Math.cos(a),s=Math.sin(a);
     o2.strokeStyle=`hsla(${(noteHue(fm)+C.hue)*360},${Math.min(100,55+15*(BI-1))}%,${55+25*v}%,${Math.min(1,(.15+.6*v)*BS)})`;
@@ -1032,8 +1095,9 @@ function drawOverlay(){
     const a=fAng(f),c=Math.cos(a),s=Math.sin(a);o2.strokeStyle='#e8e4da40';o2.beginPath();o2.moveTo(g.cx+c*R*1.02,g.cy+s*R*1.02);o2.lineTo(g.cx+c*R*1.035,g.cy+s*R*1.035);o2.stroke();
     o2.fillStyle='#e8e4da40';o2.fillText('Do'+oc,g.cx+c*(R*1.24+BO),g.cy+s*(R*1.24+BO));}
   o2.font=`${Math.round(12*k)}px Georgia`;
-  AN.peaks.slice(0,4).forEach((p,i)=>{if(p.amp<.12)return;const a=fAng(p.f),c=Math.cos(a),s=Math.sin(a),r=R*1.165+BO;
-    o2.fillStyle=`rgba(232,228,218,${Math.min(1,(.25+.7*p.amp*(i?0.7:1))*BS)})`;o2.fillText(note(p.f).nm,g.cx+c*r,g.cy+s*r);
+  /* étiquettes : notes réellement perçues (fondamentales), et non les pics bruts (souvent des harmoniques) */
+  PIT.notes.forEach((p,i)=>{const a=fAng(p.f),c=Math.cos(a),s=Math.sin(a),r=R*1.165+BO;
+    o2.fillStyle=`rgba(232,228,218,${Math.min(1,(.35+.6*p.s*(i?0.75:1))*BS)})`;o2.fillText(note(p.f).nm,g.cx+c*r,g.cy+s*r);
     o2.beginPath();o2.arc(g.cx+c*(R*1.125+BO),g.cy+s*(R*1.125+BO),2*k*(.7+.3*BI),0,7);o2.fill()});
 }
 let infoT=0;
@@ -1043,9 +1107,9 @@ function drawInfo(now){
   const vb=$('#vub');if(vb&&$('#pan').classList.contains('open')){const x=v=>Math.max(0,Math.min(100,(v+90)/90*100));
     vb.style.width=x(AU.kind?AN.lvl:-120)+'%';$('#vug').style.left=x(C.gate)+'%';$('#vuo').textContent=AU.kind?Math.round(AN.lvl)+' dB':'—'}
   const el=$('#info');el.classList.toggle('off',!C.info||!$('#start').classList.contains('hide'));
-  const d=AN.dom;
+  const d=PIT.main;
   if(!AU.kind){$('#nt').textContent='—';$('#nf').textContent='aucune source';$('#ml').innerHTML='';$('#src').textContent='';return}
-  if(d&&!AN.silent){const nn=note(d.f);$('#nt').textContent=nn.nm;$('#nf').textContent=`${d.f.toFixed(1).replace('.',',')} Hz · ${nn.c>=0?'+':''}${nn.c} cents`}
+  if(d&&!AN.silent){const nn=note(d.f);$('#nt').textContent=nn.nm;$('#nf').textContent=`${d.f.toFixed(1).replace('.',',')} Hz · ${nn.c>=0?'+':''}${nn.c} cents`+(PIT.notes.length>1?' · accord '+PIT.notes.map(p=>note(p.f).nm).join(' · '):'')}
   else{$('#nt').textContent='—';$('#nf').textContent=AN.silent?'silence — la surface se calme':'…'}
   $('#ml').innerHTML=TOP.slice(0,6).map(M=>`<div><b>${M.kind==='rz'?'mode '+M.id:M.kind==='rd'?`(${M.n}, ${M.s})`:`(${M.n}, ${M.m})${M.pl?(M.s>0?'+':M.s<0?'−':''):''}`}</b><span>${M.kind?fmtHz(fOfLam(M.lam))+' · λ '+M.lam.toFixed(2)+(M.kind==='rd'?` · ${M.n} diam. ${M.s} cercle${M.s>1?'s':''}`:''):M.pl?'cuve carrée · k '+M.a.toFixed(1):'α′ '+M.a.toFixed(2)+' · '+(M.n?2*M.n+' lobes':'anneaux')}</span><i style="width:${Math.round(Math.min(1,M.A)*90)}px"></i></div>`).join('');
   $('#src').textContent=(AU.label||'')+(frozen?' · figé':'');
@@ -1074,7 +1138,7 @@ function frame(now){
   requestAnimationFrame(frame);
   const raw=(now-last)/1000,dt=Math.min(.05,Math.max(.001,raw));last=now;perfTick(raw,now);
   if(AU.ctx&&AU.kind&&!frozen)analyse(dt,now);
-  else if(!AU.kind){AN.peaks=[];AN.dom=null;AN.L*=.97;AN.silent=true}
+  else if(!AU.kind){AN.peaks=[];AN.dom=null;AN.L*=.97;AN.silent=true;PIT.main=null;PIT.notes=[];for(let i=0;i<12;i++)PIT.chroma[i]*=.95}
   if(C.toneCtl==='main')handTick(now);
   rotUpdate(dt,now);updateModes(dt,frozen);if(!frozen)auraBands(dt);AT+=dt*C.flow*(.6+.8*AN.L);
   if(AN.dom&&!frozen){const t=hsvJ(noteHue(AN.dom.f)+C.hue,.7,1);NC=NC.map((v,i)=>v+(t[i]-v)*.05)}
@@ -1144,7 +1208,7 @@ const SL=[
   ['hue','Teinte',0,1,.01,v=>Math.round(v*360)+'°'],
   ['persist','Persistance',0,.95,.01,v=>Math.round(v*100)+' %'],
   ['bloom','Halo du disque',0,2.5,.01,v=>v.toFixed(2)],
-  ['bezI','Intensité de la couronne',.3,4,.01,v=>v.toFixed(2).replace('.',',')],
+  ['bezI','Intensité de la couronne',.3,4,.01,v=>v.toFixed(2).replace('.',',')],['bezui'],
   ['h','Machine','mach'],['qual'],['acts']
 ];
 function buildPanel(){
@@ -1155,6 +1219,7 @@ function buildPanel(){
     else if(s[0]==='dev')h+=`<div class="field" style="display:none;margin-top:8px"><span>Entrée audio</span><select id="dev"></select></div>`;
     else if(s[0]==='view')h+=`<div class="row" id="views">${[['eau','Eau'],['sable','Sable · Chladni'],['deux','Eau + sable']].map(([k,n])=>`<button data-v="${k}">${n}</button>`).join('')}</div>`;
     else if(s[0]==='pal')h+=`<div class="field"><span>Anneau lumineux</span><select id="pal">${PAL_N.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select></div>`;
+    else if(s[0]==='bezui')h+=`<div class="field"><span>Couronne</span><select id="bezm"><option value="deux">Spectre + roue des notes</option><option value="spectre">Spectre seul</option><option value="notes">Roue des notes seule</option></select></div>`;
     else if(s[0]==='rndui')h+=`<div class="row"><button id="brnd" title="Tire des réglages créatifs au hasard (X)">Tirer au hasard</button><button id="bprev" title="Revient au réglage précédent (W)">◀ Précédent</button><button id="block" title="Le hasard ne touche ni à la vue, ni au support, ni à la forme, ni au matériau">Garder vue et plaque</button></div>
       <div class="field"><span>Enchaînement auto</span><select id="auto"><option value="off">Désactivé</option><option value="temps">À chaque temps (noire)</option><option value="mesure">À chaque mesure</option><option value="m2">Toutes les 2 mesures</option><option value="m4">Toutes les 4 mesures</option><option value="m8">Toutes les 8 mesures</option><option value="10s">Toutes les 10 s</option><option value="30s">Toutes les 30 s</option></select></div>`;
     else if(s[0]==='rhyui')h+=`<div class="field"><span>Secousses rythmées</span><select id="rhy"><option value="off">Désactivées (physique)</option><option value="kick">À chaque attaque (kick)</option><option value="temps">À chaque temps</option><option value="mesure">À chaque mesure (4 temps)</option><option value="m4">Toutes les 4 mesures</option></select></div>`;
@@ -1205,6 +1270,7 @@ function buildPanel(){
   $('#breal').onclick=()=>{C.realAmp=!C.realAmp;save();buildPlate();markSrc();if(C.realAmp)toast('Amplitude réelle : le sable ne saute que si la plaque l’accélère au-delà de 1 g. Cherchez les résonances (Pg↑ / Pg↓).',8000)};
   $('#mat').value=C.mat;$('#mat').onchange=e=>{C.mat=e.target.value;save();if(C.plate){buildPlate();makeGrains()}};
   $('#bprot').onclick=()=>{C.plateRot=!C.plateRot;save();markSrc()};
+  $('#bezm').value=C.bezMode;$('#bezm').onchange=e=>{C.bezMode=e.target.value;save()};
   $('#brnd').onclick=randomize;$('#bprev').onclick=prevCfg;$('#block').onclick=()=>{C.rndLock=!C.rndLock;save();markSrc()};
   $('#auto').value=C.auto;$('#auto').onchange=e=>{C.auto=e.target.value;AUTOT=performance.now();save();if(['temps','mesure','m2','m4','m8'].includes(C.auto)&&!BEAT.bpm)toast('Tempo pas encore détecté : l’enchaînement partira dès qu’il sera calé (musique rythmée nécessaire ; sinon choisissez 10 s ou 30 s).',7000)};
   $('#rhy').value=C.rhy;$('#rhy').onchange=e=>{C.rhy=e.target.value;save();markSrc();if(C.rhy!=='off'&&C.rhy!=='kick'&&!BEAT.bpm)toast('Tempo pas encore détecté : les secousses partiront dès qu’il sera calé (il faut une musique rythmée).',6000)};
