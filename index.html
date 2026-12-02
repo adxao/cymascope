@@ -107,6 +107,8 @@ const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,
   auraOn:true,auraCol:0,auraMode:0,auraI:1,reach:1,flow:1,rays:11,breath:1,stars:.6,auraSens:1,
   rotMode:2,rotStep:12,rotEase:.6,rotDiv:1,rotAlt:false,symLock:false,auraRot:true,
   fold:{phys:true,rendu:true}};
+/* Ambiance par défaut (réglages d'Alain du 01/12/2026) : plaque carrée en losange, aluminium 47 cm × 1 mm, lumière blanche, secousses sur le temps */
+Object.assign(DEF,{"view":"sable","pal":2,"sens":0.64,"gamma":0.732,"flo":37,"q":99,"inertia":0.331,"rot":0.291,"strobe":0.093,"relief":1.77,"ring":0.541,"persist":0.638,"bloom":0.457,"drops":0.899,"grainI":1.514,"grains":724,"qual":"haute","hue":0.146,"pure":3.774,"fin":3.441,"info":false,"bezel":true,"eqLo":0.75,"eqMid":0.53,"eqHi":1,"gate":-70,"agc":2.9,"onset":1.9,"cfgV":2,"support":"auto","sandLine":0.86,"sandThick":0.176,"sandRot":1,"sandJit":0.874,"sandDrift":0.981,"sandGlide":0.549,"sandSz":1.445,"sandCol":0,"shape":"carree","plateS":0.69,"plateDrv":0,"plateRot":false,"mat":"alu","plSize":47,"plThick":1,"sqOri":"losange","realAmp":false,"forceV":0.353,"rhy":"temps","shk":1.2,"shkMix":0.241,"auto":"off","rndLock":false,"rndFade":1.2,"toneMidi":86,"toneCtl":"sel","toneSnap":false,"edgeF":0.206,"rimI":0.512,"auraOn":false,"auraCol":2,"auraMode":0,"auraI":1.274,"reach":1.443,"flow":0.8,"rays":6,"breath":0.371,"stars":0.067,"auraSens":1.43,"rotMode":2,"rotStep":22,"rotEase":0.462,"rotDiv":1,"rotAlt":false,"symLock":true,"auraRot":true});
 let C=Object.assign({},DEF);
 /* démarrage sans échec : si le chargement précédent n'est pas allé au bout (réglages enregistrés qui font planter l'initialisation),
    on repart des valeurs par défaut au lieu de bloquer la page */
