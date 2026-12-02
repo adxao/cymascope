@@ -72,6 +72,7 @@ select{flex:1;background:#111;color:var(--ink);border:1px solid #e8e4da44;paddin
     <button data-src="tone" title="Note pure (N) — ← → demi-ton, ↑ ↓ octave">Note</button>
     <span id="tonebox" style="display:none;gap:4px;align-items:center"><button id="tdn" title="Demi-ton plus bas (←)">◀</button><select id="tnote" style="flex:none;width:128px"></select><select id="tctl" style="flex:none;width:auto" title="Qui règle la note"><option value="sel">Sélecteur</option><option value="souris">Souris</option><option value="main">Main (caméra)</option></select><button id="tres0" title="Résonance précédente de la plaque (Pg↑)">⇤</button><button id="tres1" title="Résonance suivante de la plaque (Pg↓)">⇥</button><button id="tsnap" title="Caler sur les demi-tons (sinon glissando continu)">♯</button><button id="tup" title="Demi-ton plus haut (→)">▶</button></span>
     <span style="flex:1"></span>
+    <button id="bfs" title="Plein écran (F)">Plein écran</button>
     <button id="bfz" title="Figer le motif (Espace)">Figer</button>
     <button id="bset" title="Réglages (E)">Réglages</button>
   </div>
@@ -109,6 +110,10 @@ const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,
   fold:{phys:true,rendu:true}};
 /* Ambiance par défaut (réglages d'Alain du 01/12/2026) : plaque carrée en losange, aluminium 47 cm × 1 mm, lumière blanche, secousses sur le temps */
 Object.assign(DEF,{"view":"sable","pal":2,"sens":0.64,"gamma":0.732,"flo":37,"q":99,"inertia":0.331,"rot":0.291,"strobe":0.093,"relief":1.77,"ring":0.541,"persist":0.638,"bloom":0.457,"drops":0.899,"grainI":1.514,"grains":724,"qual":"haute","hue":0.146,"pure":3.774,"fin":3.441,"info":false,"bezel":true,"eqLo":0.75,"eqMid":0.53,"eqHi":1,"gate":-70,"agc":2.9,"onset":1.9,"cfgV":2,"support":"auto","sandLine":0.86,"sandThick":0.176,"sandRot":1,"sandJit":0.874,"sandDrift":0.981,"sandGlide":0.549,"sandSz":1.445,"sandCol":0,"shape":"carree","plateS":0.69,"plateDrv":0,"plateRot":false,"mat":"alu","plSize":47,"plThick":1,"sqOri":"losange","realAmp":false,"forceV":0.353,"rhy":"temps","shk":1.2,"shkMix":0.241,"auto":"off","rndLock":false,"rndFade":1.2,"toneMidi":86,"toneCtl":"sel","toneSnap":false,"edgeF":0.206,"rimI":0.512,"auraOn":false,"auraCol":2,"auraMode":0,"auraI":1.274,"reach":1.443,"flow":0.8,"rays":6,"breath":0.371,"stars":0.067,"auraSens":1.43,"rotMode":2,"rotStep":22,"rotEase":0.462,"rotDiv":1,"rotAlt":false,"symLock":true,"auraRot":true});
+/* LIGHT = version pour visiteurs (en ligne, envoi) : départ en qualité Équilibrée et 147 000 grains, rendu logiciel détecté,
+   puis allègement automatique si l'image ralentit. La version locale garde LIGHT = false. */
+const LIGHT=true;   /* version visiteurs */
+if(LIGHT)Object.assign(DEF,{grains:384,qual:'equilibree'});
 let C=Object.assign({},DEF);
 /* démarrage sans échec : si le chargement précédent n'est pas allé au bout (réglages enregistrés qui font planter l'initialisation),
    on repart des valeurs par défaut au lieu de bloquer la page */
@@ -884,6 +889,9 @@ function resize(){
   Q1=[0,1].map(()=>target(w1,h1,gl.RGBA16F,gl.HALF_FLOAT,gl.LINEAR));Q2=[0,1].map(()=>target(w2,h2,gl.RGBA16F,gl.HALF_FLOAT,gl.LINEAR));
   for(const t of ACC){to(t);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)}
 }
+const GPUN=(()=>{try{const e=gl.getExtension('WEBGL_debug_renderer_info');return String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))}catch(e){return ''}})();
+const SOFTGL=/SwiftShader|llvmpipe|Software|Basic Render/i.test(GPUN);
+if(LIGHT&&SOFTGL){C.qual='legere';C.grains=256}
 makeField();makeGrains();resize();addEventListener('resize',resize);
 if(C.rect){buildPlate();makeGrains()}   /* proportions de l'écran connues seulement après resize() */
 let rsT=0;addEventListener('resize',()=>{if(!C.rect)return;clearTimeout(rsT);rsT=setTimeout(()=>{if(C.plate?PH.rz&&PH.rz.phi!==rectPhi():WR.phi!==rectPhi()){buildPlate();makeGrains()}},350)});
@@ -1024,9 +1032,21 @@ function drawInfo(now){
 
 /* ================= Boucle ================= */
 let last=performance.now(),frozen=false;
+/* allègement automatique (LIGHT) : moyenne des images sur 3 s, hors onglet masqué ; au-delà de 28 ms (≈ 35 im/s),
+   on baisse d'abord la qualité (résolution du champ et de l'image), puis le nombre de grains. Arrêt dès que le visiteur règle lui-même. */
+const PERF={on:LIGHT,t0:0,n:0,sum:0,user:false,last:0};
+function perfTick(raw,now){if(!PERF.on||PERF.user||document.hidden||raw>.25||raw<=0)return;
+  if(!PERF.t0){PERF.t0=now;PERF.last=now;return}if(now-PERF.t0<2000)return;
+  PERF.sum+=raw;PERF.n++;if(now-PERF.last<3000||PERF.n<30)return;
+  const avg=PERF.sum/PERF.n;PERF.sum=0;PERF.n=0;PERF.last=now;if(avg>.028)degrade(avg)}
+function degrade(avg){const Q=['legere','equilibree','haute'],G=[256,384,512,724],qi=Q.indexOf(C.qual),gi=G.indexOf(C.grains);let m;
+  if(qi>0){C.qual=Q[qi-1];makeField();resize();m='qualité '+['légère','équilibrée'][qi-1]}
+  else if(gi>0){C.grains=G[gi-1];makeGrains();m=['65 000','147 000','262 000'][gi-1]+' grains'}
+  else{PERF.on=false;toast('Votre carte graphique est à la limite ('+Math.round(1/avg)+' im/s) : la vue Eau (touche 1) ou une plaque ronde sont plus légères.',9000);return}
+  save();refreshUI();toast('Fluidité ('+Math.round(1/avg)+' im/s) : passage en '+m+'. Réglages > Machine pour revenir.',5000)}
 function frame(now){
   requestAnimationFrame(frame);
-  const dt=Math.min(.05,Math.max(.001,(now-last)/1000));last=now;
+  const raw=(now-last)/1000,dt=Math.min(.05,Math.max(.001,raw));last=now;perfTick(raw,now);
   if(AU.ctx&&AU.kind&&!frozen)analyse(dt,now);
   else if(!AU.kind){AN.peaks=[];AN.dom=null;AN.L*=.97;AN.silent=true}
   if(C.toneCtl==='main')handTick(now);
@@ -1161,8 +1181,8 @@ function buildPanel(){
   $('#auto').value=C.auto;$('#auto').onchange=e=>{C.auto=e.target.value;AUTOT=performance.now();save();if(['temps','mesure','m2','m4','m8'].includes(C.auto)&&!BEAT.bpm)toast('Tempo pas encore détecté : l’enchaînement partira dès qu’il sera calé (musique rythmée nécessaire ; sinon choisissez 10 s ou 30 s).',7000)};
   $('#rhy').value=C.rhy;$('#rhy').onchange=e=>{C.rhy=e.target.value;save();markSrc();if(C.rhy!=='off'&&C.rhy!=='kick'&&!BEAT.bpm)toast('Tempo pas encore détecté : les secousses partiront dès qu’il sera calé (il faut une musique rythmée).',6000)};
   $('#scol').value=C.sandCol;$('#scol').onchange=e=>{C.sandCol=+e.target.value;save()};
-  $('#grains').value=C.grains;$('#grains').onchange=e=>{C.grains=+e.target.value;makeGrains();save()};
-  $('#qual').value=C.qual;$('#qual').onchange=e=>{C.qual=e.target.value;makeField();resize();save()};
+  $('#grains').value=C.grains;$('#grains').onchange=e=>{C.grains=+e.target.value;PERF.user=true;makeGrains();save()};
+  $('#qual').value=C.qual;$('#qual').onchange=e=>{C.qual=e.target.value;PERF.user=true;makeField();resize();save()};
   $('#dev').onchange=e=>useSource('in',e.target.value);
   $('#bshake').onclick=makeGrains;$('#bcap').onclick=()=>capture=true;
   $('#bbez').onclick=()=>{C.bezel=!C.bezel;save();markSrc()};$('#binf').onclick=()=>{C.info=!C.info;save();markSrc()};
@@ -1204,6 +1224,9 @@ buildPanel();
 document.querySelectorAll('[data-src]').forEach(b=>b.addEventListener('click',()=>useSource(b.dataset.src)));
 $('#bset').onclick=()=>{$('#pan').classList.toggle('open');if($('#pan').classList.contains('open'))buildPanel();$('#bset').classList.toggle('on',$('#pan').classList.contains('open'))};
 $('#bfz').onclick=()=>{frozen=!frozen;markSrc()};
+function toggleFS(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen().catch(()=>toast('Le plein écran est refusé par ce navigateur.',4000))}
+$('#bfs').onclick=toggleFS;
+document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement,b=$('#bfs');b.classList.toggle('on',on);b.textContent=on?'Quitter le plein écran':'Plein écran'});
 if(NOSYS){const sm=$('#start small');if(sm)sm.innerHTML='⚠ '+NOSYS_MSG;document.querySelectorAll('[data-src="pc"]').forEach(b=>b.title=NOSYS_MSG)}
 let idleT=0;
 function wake(){document.body.classList.add('active');document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(!$('#dock').matches(':hover')){document.body.classList.remove('active');document.body.classList.add('idle')}},2600)}
@@ -1213,7 +1236,7 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(k===' '){e.preventDefault();frozen=!frozen;markSrc()}
   else if(k==='e')$('#bset').click();
-  else if(k==='f'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}
+  else if(k==='f')toggleFS();
   else if(k==='c')capture=true;
   else if(k==='1')setView('eau');else if(k==='2')setView('sable');else if(k==='3')setView('deux');
   else if(k==='s')makeGrains();
@@ -1232,6 +1255,7 @@ addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();const j=[...e.dataTransfer.files].find(f=>/\.json$/i.test(f.name)||f.type==='application/json');if(j){importCfg(j);return}const f=[...e.dataTransfer.files].find(f=>/^audio\//.test(f.type)||/\.(mp3|wav|ogg|flac|m4a)$/i.test(f.name));if(f)useSource('file',f)});
 let FRAMES=0;
 try{localStorage.setItem('cymascope.boot','0')}catch(e){}
+if(LIGHT&&SOFTGL)setTimeout(()=>toast('Pas d’accélération graphique détectée (rendu logiciel) : le Cymascope sera lent. Activez l’accélération matérielle du navigateur si possible.',10000),1200);
 if(BOOTSAFE)setTimeout(()=>toast('Le chargement précédent avait échoué : réglages par défaut rétablis (vos anciens réglages ont été remplacés).',9000),600);
 window.CYMA={BEAT,get ROTO(){return ROTO},get FRAMES(){return FRAMES},AN,MODES,get TOP(){return TOP},C,useSource};
 </script>
