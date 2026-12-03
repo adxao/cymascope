@@ -132,10 +132,10 @@ const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,
 Object.assign(DEF,{"view":"sable","pal":2,"sens":0.64,"gamma":0.732,"flo":37,"q":99,"inertia":0.331,"rot":0.291,"strobe":0.093,"relief":1.77,"ring":0.541,"persist":0.638,"bloom":0.457,"drops":0.899,"grainI":1.514,"grains":724,"qual":"haute","hue":0.146,"pure":3.774,"fin":3.441,"info":false,"bezel":true,"eqLo":0.75,"eqMid":0.53,"eqHi":1,"gate":-70,"agc":2.9,"onset":1.9,"cfgV":2,"support":"auto","sandLine":0.86,"sandThick":0.176,"sandRot":1,"sandJit":0.874,"sandDrift":0.981,"sandGlide":0.549,"sandSz":1.445,"sandCol":0,"shape":"carree","plateS":0.69,"plateDrv":0,"plateRot":false,"mat":"alu","plSize":47,"plThick":1,"sqOri":"losange","realAmp":false,"forceV":0.353,"rhy":"temps","shk":1.2,"shkMix":0.241,"auto":"off","rndLock":false,"rndFade":1.2,"toneMidi":86,"toneCtl":"sel","toneSnap":false,"edgeF":0.206,"rimI":0.512,"auraOn":false,"auraCol":2,"auraMode":0,"auraI":1.274,"reach":1.443,"flow":0.8,"rays":6,"breath":0.371,"stars":0.067,"auraSens":1.43,"rotMode":2,"rotStep":22,"rotEase":0.462,"rotDiv":1,"rotAlt":false,"symLock":true,"auraRot":true});
 /* Respiration guidée (v2.14) ; parcours de figures pures et couleurs du souffle (v2.15) */
 Object.assign(DEF,{brFrom:10,brTo:6,brRamp:5,brHold:5,brRatio:.4,brHoldIn:0,brHoldOut:0,brInst:'hang',brNotes:2,brBg:'vagues',brVol:1,brBgVol:.6,brDrive:'souffle',brBase:1,brShake:true,brText:true,
-  brPick:'auto',brSel:{k:'',f:[]},brSeq:{k:'',in:[],ex:[]},brShow:'tout',brHarm:1,brChord:false,dispK:1,envMode:'aura',wLook:'jour',cornerR:.25,bezEq:.7,wGap:1.8,wSmooth:.6,wAmp:1,wSpeed:1,wWind:.1,wLight:1,brPur:.7,brFig:3,brStep:1,brHoldF:.4,brFade:.15,brColOn:true,brColP:'turq',brColIn:'#4fd1c5',brColEx:'#f6ad55',brColI:.6});
+  brPick:'auto',brSel:{k:'',f:[]},brSeq:{k:'',in:[],ex:[]},brShow:'tout',brHarm:1,brChord:false,dispK:1,envMode:'aura',wLook:'jour',cornerR:.25,bezEq:.3,wGap:1.8,wSmooth:.6,wAmp:1,wSpeed:1,wWind:.1,wLight:1,brPur:.7,brFig:3,brStep:1,brHoldF:.4,brFade:.15,brColOn:true,brColP:'turq',brColIn:'#4fd1c5',brColEx:'#f6ad55',brColI:.6});
 /* LIGHT = version pour visiteurs (en ligne, envoi) : départ en qualité Équilibrée et 147 000 grains, rendu logiciel détecté,
    puis allègement automatique si l'image ralentit. La version locale garde LIGHT = false. */
-const VERSION='2.29 · 04/12/2026';
+const VERSION='2.30 · 04/12/2026';
 const LIGHT=true;   /* version visiteurs */
 /* MOB : téléphone ou tablette (pas de capture du son des autres applis, GPU plus modeste) ; TOUCH : pointeur grossier, réévalué en direct */
 const MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
@@ -1557,7 +1557,7 @@ function drawWheel(){const k=OW/innerWidth,sm=innerWidth<640,rw=Math.min(OW,OH)*
 /* Couronne (v2.27) : équilibrage adaptatif. Chaque bande est aussi jugée par rapport à sa propre moyenne (τ 3 s) : à « Équilibrage » = 1,
    une bande à son niveau moyen remplit ~45 % ; les bandes toujours fortes (graves de la musique, côté droit) ne restent plus saturées,
    les bandes faibles (aigus) deviennent lisibles. Bandes plus de 45 dB sous la référence : pas de rehaussement (le bruit de fond reste bas). */
-const CBA=new Float32Array(240).fill(-200);let cbT=0,cbk=0;
+const CBA=new Float32Array(240).fill(-200),CBM=new Float32Array(240),CBE=new Float32Array(241);let cbT=0,cbk=0;
 function drawOverlay(){{const t=performance.now();cbk=cbT?1-Math.exp(-Math.min(.5,(t-cbT)/1000)/3):1;cbT=t}
   o2.clearRect(0,0,OW,OH);
   if(AU.kind==='souffle'){drawBreath();return}
@@ -1573,13 +1573,22 @@ function drawOverlay(){{const t=performance.now();cbk=cbT?1-Math.exp(-Math.min(.
   /* intensité de la couronne : longueur, épaisseur, opacité et saturation des barres ; les étiquettes s'écartent d'autant */
   const BI=C.bezI,BS=Math.sqrt(BI),BO=Math.min(R*.4,Math.max(0,BI*BI-1)*R*.03);
   o2.lineWidth=Math.max(1,k*1.1)*(.7+.3*BI);o2.lineCap='round';
+  /* v2.30 : deux passes. 1) niveau de chaque bande m et sa moyenne glissante CBA (τ 3 s) ;
+     2) enveloppe = moyenne de CBA sur une octave autour de la bande (plancher : référence − 45 dB) → la pente du spectre
+     (graves bien plus forts que les aigus dans toute musique) est toujours retirée : plus de côté droit saturé.
+     Curseur « Équilibrage » : 0 = chaque bande jugée par rapport à son octave (les notes ressortent), 1 = par rapport à sa propre moyenne. */
+  const BW=Math.round(BZ/Math.log2(FMAX/FMIN)/2),fl=AN.ref-45;
   for(let b=0;b<BZ;b++){
     const fa=FMIN*Math.pow(FMAX/FMIN,b/BZ),fb=FMIN*Math.pow(FMAX/FMIN,(b+1)/BZ);
     let m=-200;
     if(fb<300&&AU.fL){/* graves : FFT 32 768 points, même compensation +3 dB/octave que le spectre principal */
       const j0=Math.floor(fa/AU.bwL),j1=Math.max(j0+1,Math.ceil(fb/AU.bwL));for(let j=j0;j<j1;j++){const v=AU.fL[j];if(isFinite(v))m=Math.max(m,v+3*Math.log2(Math.max(1,j)*AU.bwL/1000))}}
     else{const i0=Math.floor(fa/bw),i1=Math.max(i0+1,Math.ceil(fb/bw));for(let i=i0;i<i1&&i<n;i++)m=Math.max(m,AU.dB[i])}
-    if(!(CBA[b]>-150))CBA[b]=m;else CBA[b]+=(m-CBA[b])*cbk;const rf=AN.ref+(C.bezEq||0)*(Math.max(CBA[b],AN.ref-45)+25-AN.ref);
+    if(!(CBA[b]>-150))CBA[b]=m;else CBA[b]+=(m-CBA[b])*cbk;CBM[b]=m;CBE[b+1]=CBE[b]+Math.max(CBA[b],fl)}
+  for(let b=0;b<BZ;b++){
+    const fa=FMIN*Math.pow(FMAX/FMIN,b/BZ),fb=FMIN*Math.pow(FMAX/FMIN,(b+1)/BZ),m=CBM[b];
+    const j0=Math.max(0,b-BW),j1=Math.min(BZ,b+BW+1),env=(CBE[j1]-CBE[j0])/(j1-j0),q=Math.min(1,Math.max(0,C.bezEq||0));
+    const rf=25+env+q*(Math.max(CBA[b],fl)-env);
     const v=Math.max(0,Math.min(1,(m-(rf-50))/55));if(v<.02/BI)continue;
     const fm=Math.sqrt(fa*fb),a=fAng(fm),r0=R*1.045,r1=r0+Math.min(R*1.1,v*v*R*.075*BI*BI),c=Math.cos(a),s=Math.sin(a);
     o2.strokeStyle=`hsla(${(noteHue(fm)+C.hue)*360},${Math.min(100,55+15*(BI-1))}%,${55+25*v}%,${Math.min(1,(.15+.6*v)*BS)})`;
@@ -1759,7 +1768,7 @@ const SL=[
   ['persist','Persistance',0,.95,.01,v=>Math.round(v*100)+' %'],
   ['bloom','Halo du disque',0,2.5,.01,v=>v.toFixed(2)],
   ['bezI','Intensité de la couronne',.3,4,.01,v=>v.toFixed(2).replace('.',',')],
-  ['bezEq','Équilibrage du spectre',0,1,.01,v=>v<.01?'aucun (niveaux bruts)':Math.round(v*100)+' %'],['bezui'],
+  ['bezEq','Équilibrage du spectre',0,1,.01,v=>v<.01?'par octave (notes contrastées)':v>.99?'bande par bande':Math.round(v*100)+' % bande par bande'],['bezui'],
   ['h','Machine','mach'],['qual'],['acts']
 ];
 function buildPanel(){
