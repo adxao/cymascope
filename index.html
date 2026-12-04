@@ -135,7 +135,7 @@ Object.assign(DEF,{brFrom:10,brTo:6,brRamp:5,brHold:5,brRatio:.4,brHoldIn:0,brHo
   brPick:'auto',brSel:{k:'',f:[]},brSeq:{k:'',in:[],ex:[]},brShow:'tout',brHarm:1,brChord:false,dispK:1,envMode:'aura',wLook:'jour',cornerR:.25,bezEq:.3,wGap:1.8,wSmooth:.6,wAmp:1,wSpeed:1,wWind:.1,wLight:1,brPur:.7,brFig:3,brStep:1,brHoldF:.4,brFade:.15,brColOn:true,brColP:'turq',brColIn:'#4fd1c5',brColEx:'#f6ad55',brColI:.6});
 /* LIGHT = version pour visiteurs (en ligne, envoi) : départ en qualité Équilibrée et 147 000 grains, rendu logiciel détecté,
    puis allègement automatique si l'image ralentit. La version locale garde LIGHT = false. */
-const VERSION='2.30 · 04/12/2026';
+const VERSION='2.31 · 04/12/2026';
 const LIGHT=true;   /* version visiteurs */
 /* MOB : téléphone ou tablette (pas de capture du son des autres applis, GPU plus modeste) ; TOUCH : pointeur grossier, réévalué en direct */
 const MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
@@ -373,7 +373,7 @@ function ensureCtx(){
     AU.in=ctx.createGain();AU.in.connect(B);AU.in.connect(S);AU.in.connect(L);
     const sink=ctx.createGain();sink.gain.value=0;B.connect(sink);S.connect(sink);L.connect(sink);sink.connect(ctx.destination);
     AU.fB=new Float32Array(B.frequencyBinCount);AU.dB=new Float32Array(B.frequencyBinCount);AU.cs=new Float64Array(B.frequencyBinCount+1);
-    AU.fL=new Float32Array(L.frequencyBinCount);AU.mL=new Float32Array(L.frequencyBinCount);AU.mB=new Float32Array(B.frequencyBinCount);
+    AU.fL=new Float32Array(L.frequencyBinCount).fill(-200);AU.mL=new Float32Array(L.frequencyBinCount);AU.mB=new Float32Array(B.frequencyBinCount);
     AU.bwB=ctx.sampleRate/B.fftSize;AU.bwL=ctx.sampleRate/L.fftSize;
     AU.fS=new Float32Array(S.frequencyBinCount);AU.mS=new Float32Array(S.frequencyBinCount);AU.tS=new Float32Array(S.fftSize);
     const nb=AU.noise=ctx.createBuffer(1,ctx.sampleRate*.05,ctx.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
@@ -945,7 +945,7 @@ function analyse(dt,now){
   AN.dom=AN.peaks[0]||null;
   /* hauteur : ~1–4 ms par image sur ordinateur ; une image sur deux sur mobile */
   PIT.acc=(PIT.acc||0)+dt;PIT.fr=(PIT.fr||0)+1;
-  try{if(C.bezMode==='spectre'){PIT.main=null;PIT.notes=[];PIT.acc=0}else if(PIT.fr%(MOB?3:2)===0){pitchAnalyse(PIT.acc);PIT.acc=0}}catch(e){PIT.main=null;PIT.notes=[];if(!PIT.err){PIT.err=1;console.warn('hauteur',e)}}
+  try{if(C.bezMode==='spectre'){PIT.main=null;PIT.notes=[];PIT.acc=0;if(AU.anL&&C.bezel&&PIT.fr%(MOB?3:2)===0)AU.anL.getFloatFrequencyData(AU.fL)}   /* v2.31 : graves de la couronne relus aussi sans détection des notes */else if(PIT.fr%(MOB?3:2)===0){pitchAnalyse(PIT.acc);PIT.acc=0}}catch(e){PIT.main=null;PIT.notes=[];if(!PIT.err){PIT.err=1;console.warn('hauteur',e)}}
   /* attaques : flux spectral relatif */
   const S=AU.anS,fS=AU.fS,mS=AU.mS;S.getFloatFrequencyData(fS);
   let fl=0,tot=1e-9;
