@@ -143,10 +143,10 @@ const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,
 Object.assign(DEF,{"view":"sable","pal":2,"sens":0.64,"gamma":0.732,"flo":37,"q":99,"inertia":0.331,"rot":0.291,"strobe":0.093,"relief":1.77,"ring":0.541,"persist":0.638,"bloom":0.457,"drops":0.899,"grainI":1.514,"grains":724,"qual":"haute","hue":0.146,"pure":3.774,"fin":3.441,"info":false,"bezel":true,"eqLo":0.75,"eqMid":0.53,"eqHi":1,"gate":-70,"agc":2.9,"onset":1.9,"cfgV":2,"support":"auto","sandLine":0.86,"sandThick":0.176,"sandRot":1,"sandJit":0.874,"sandDrift":0.981,"sandGlide":0.549,"sandSz":1.445,"sandCol":0,"shape":"carree","plateS":0.69,"plateDrv":0,"plateRot":false,"mat":"alu","plSize":47,"plThick":1,"sqOri":"losange","realAmp":false,"forceV":0.353,"rhy":"temps","shk":1.2,"shkMix":0.241,"auto":"off","rndLock":false,"rndFade":1.2,"toneMidi":86,"toneCtl":"sel","toneSnap":false,"edgeF":0.206,"rimI":0.512,"auraOn":false,"auraCol":2,"auraMode":0,"auraI":1.274,"reach":1.443,"flow":0.8,"rays":6,"breath":0.371,"stars":0.067,"auraSens":1.43,"rotMode":2,"rotStep":22,"rotEase":0.462,"rotDiv":1,"rotAlt":false,"symLock":true,"auraRot":true});
 /* Respiration guidée (v2.14) ; parcours de figures pures et couleurs du souffle (v2.15) */
 Object.assign(DEF,{brFrom:10,brTo:6,brRamp:5,brHold:5,brRatio:.4,brHoldIn:0,brHoldOut:0,brInst:'hang',brNotes:2,brBg:'vagues',brVol:1,brBgVol:.6,brDrive:'souffle',brBase:1,brShake:true,brText:true,
-  brPick:'auto',brSel:{k:'',f:[]},brSeq:{k:'',in:[],ex:[]},brShow:'tout',brHarm:1,brChord:false,dispK:1,envMode:'aura',wLook:'jour',cornerR:.25,bezEq:.3,brCx:1,brCxSnd:'fig',wGap:1.8,wSmooth:.6,wAmp:1,wSpeed:1,wWind:.1,wLight:1,brPur:.7,brFig:3,brStep:1,brHoldF:.4,brFade:.15,brColOn:true,brColP:'turq',brColIn:'#4fd1c5',brColEx:'#f6ad55',brColI:.6});
+  brPick:'auto',brSel:{k:'',f:[]},brSeq:{k:'',in:[],ex:[]},brShow:'tout',brHarm:1,brChord:false,dispK:1,envMode:'aura',wLook:'jour',cornerR:.25,bezEq:.3,brCx:1,brCxSnd:'fig',brForm:'prog',wGap:1.8,wSmooth:.6,wAmp:1,wSpeed:1,wWind:.1,wLight:1,brPur:.7,brFig:3,brStep:1,brHoldF:.4,brFade:.15,brColOn:true,brColP:'turq',brColIn:'#4fd1c5',brColEx:'#f6ad55',brColI:.6});
 /* LIGHT = version pour visiteurs (en ligne, envoi) : départ en qualité Équilibrée et 147 000 grains, rendu logiciel détecté,
    puis allègement automatique si l'image ralentit. La version locale garde LIGHT = false. */
-const VERSION='2.34 · 04/12/2026';
+const VERSION='2.35 · 04/12/2026';
 const LIGHT=true;   /* version visiteurs */
 /* MOB : téléphone ou tablette (pas de capture du son des autres applis, GPU plus modeste) ; TOUCH : pointeur grossier, réévalué en direct */
 const MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
@@ -168,7 +168,7 @@ const CFG_ENUM={view:['eau','sable','deux'],support:['auto','cuve','plaque'],sha
   rhy:['off','kick','temps','mesure','m4'],auto:['off','temps','mesure','m2','m4','m8','10s','30s'],toneCtl:['sel','souris','main'],qual:['legere','equilibree','haute'],
   mat:['laiton','acier','alu','cuivre','verre','bois'],grains:[256,384,512,724],pal:[0,1,2,3,4],auraCol:[0,1,2],auraMode:[0,1],bezMode:['deux','spectre','notes'],
   rotMode:[0,1,2,3],rotDiv:[.5,1,2,4],plateDrv:[0,1,2],sandCol:[0,1,2,3,4],
-  brInst:['hang','bol','flute','aucun'],brBg:['aucun','vagues','bourdon'],brDrive:['souffle','musique'],brPick:['auto','manuel','contemp'],brCxSnd:['fig','suite'],brShow:['tout','res','notes','pures'],envMode:['aura','eau'],wLook:['jour','nuit'],brColP:['turq','bleu','vert','or','perso']};
+  brInst:['hang','bol','flute','aucun'],brBg:['aucun','vagues','bourdon'],brDrive:['souffle','musique'],brPick:['auto','manuel','contemp'],brCxSnd:['fig','suite'],brForm:['prog','vite'],brShow:['tout','res','notes','pures'],envMode:['aura','eau'],wLook:['jour','nuit'],brColP:['turq','bleu','vert','or','perso']};
 function exportCfg(){const r={};for(const k in DEF)if(!CFG_SKIP.includes(k))r[k]=C[k];
   const o={application:'Cymascope',format:1,date:new Date().toISOString(),reglages:r};
   const b=new Blob([JSON.stringify(o,null,2)],{type:'application/json'}),a=document.createElement('a');
@@ -790,6 +790,14 @@ const BR_K=9;
 const brKeff=()=>BR_K*Math.pow(.98/Math.max(.2,C.sandDrift),1.17);
 function brNsFor(Ts){if(!(Ts>0))return 2;return Math.max(2,Math.min(24,Math.ceil(brKeff()/(Ts*(.5-C.brFade/2)))))}
 const brNS=()=>((AU.kind==='souffle'&&C.brDrive!=='musique'&&!BR.paused)||BR.ptest)?Math.max(2,BR.ns|0):2;
+/* v2.35 — formation progressive : la figure se dessine peu à peu et n'est complète (90 % des grains) qu'au milieu de son créneau.
+   Migration ≈ exponentielle en « temps-sable » S = ∫ vitesse dt : fraction formée = 1 − exp(−S/τ), S90 = K/2 (vitesse 1).
+   Pour une progression régulière f(t) = 0,9·t/tm (tm = mi-créneau) : vitesse(t) = τ·0,9/tm / (1 − 0,9·t/tm), τ = Ktyp/(2 ln 10),
+   Ktyp = 6,5 s·pas (milieu des mesures 4,2–8,2 de la v2.18) × (0,98/attraction)^1,17 ; après le milieu : vitesse normale (1). */
+const BR_KT=6.5;
+function brProg(t,Ts){const tm=Ts/2;if(!(tm>0)||t>=tm)return 1;const tau=BR_KT*Math.pow(.98/Math.max(.2,C.sandDrift),1.17)/(2*Math.LN10),u=Math.min(.97,Math.max(0,t/tm));
+  return Math.min(12,Math.max(.04,tau*.9/tm/(1-.9*u)))}
+const brSpd=()=>{if(BR.ptest)return Math.max(1,(BR.ns|0)/2);if(AU.kind==='souffle'&&C.brDrive!=='musique'&&!BR.paused)return BR.spd>0?BR.spd:Math.max(1,(BR.ns|0)/2);return 1};
 const brFast=()=>(AU.kind==='souffle'&&C.brDrive!=='musique')||!!BR.ptest;
 function brSetPk(P){AN.peaks=P.slice().sort((p,q)=>q.amp-p.amp);AN.dom=AN.peaks[0];AN.silent=false;BR.lastPk=AN.peaks}
 function brSeqInit(){C.brPick='auto';const S=brSeqs();C.brSeq={k:BR.ckey,in:S.in.map(s=>s.slice()),ex:S.ex.map(s=>s.slice())};C.brPick='manuel'}
@@ -852,6 +860,9 @@ function brFrame(){const ctx=AU.ctx;if(!ctx||!BR.mus)return;
   if(!c&&brContemp()&&BR.cyc.length)P=brExpand(BR.cyc[0].pex,1,[]);
   else if(ph==='in'){P=brPhasePk(S.in,x/c.I,c.fin?c.pex:brEndFig(S,false));if(S.in.length)BR.ns=brNsFor(c.I/S.in.length)}
   else if(ph==='out'){P=brPhasePk(S.ex,(x-c.I-c.hi)/c.E,brEndFig(S,true));if(S.ex.length)BR.ns=brNsFor(c.E/S.ex.length)}
+  BR.spd=0;
+  if(C.brForm!=='vite'&&c&&(ph==='in'||ph==='out')){const L=ph==='in'?S.in:S.ex,D=ph==='in'?c.I:c.E,x0=ph==='in'?x:x-c.I-c.hi;
+    if(L.length){const Ts=D/L.length,tt=x0-Math.floor(x0/Ts)*Ts;BR.spd=brProg(tt,Ts)}}
   else P=brExpand(brEndFig(S,ph==='hin'),1,[]);
   brSetPk(P);AN.L=.3+.3*b}
 function brTexts(){const w={pause:'En pause',prep:'Installez-vous',in:'Inspirez',hin:'Retenez',out:'Expirez',hout:'Pause',fin:'Respirez librement'}[BR.ph]||'…';
@@ -1542,10 +1553,11 @@ function render(dt){
   const ang=C.sq?plateAng():rAng(),dA=SROT===null?0:ang-SROT;SROT=ang;
   if(sand){
     gl.useProgram(pSim.p);const s=pSim.u;
-    for(let k=0,NS=brNS();k<NS;k++){
+    const SP=brSpd(),NS=Math.max(1,Math.ceil(SP*2-1e-9)),hs=fs*SP/NS;   /* v2.35 : SP < 1 ralentit (pas plus petits) */
+    for(let k=0;k<NS;k++){
       to(PT[1-pi]);bindT(0,s.uP,PT[pi].t);bindT(1,s.uF,FLD.t);
       seed=(seed+1)%1000003;gl.uniform1f(s.uSd,(seed%65521)*.731);gl.uniform1f(s.uFS,FLD.w);gl.uniform1f(s.uJit,.0042*C.sandJit);gl.uniform1f(s.uDrift,.00045*C.sandDrift);gl.uniform1f(s.uRotD,k?0:-dA*C.sandRot);gl.uniform1f(s.uShk,SHK);gl.uniform1f(s.uShkM,C.shkMix);gl.uniform1f(s.uFloor,C.plate&&C.realAmp?0:C.sandThick*.4*Math.min(1,AN.L*2));plateU(s);
-      gl.uniform1f(s.uDamp,Math.pow(C.sandGlide,fs/2));gl.uniform1f(s.uFs,fs/2);tri();pi=1-pi;
+      gl.uniform1f(s.uDamp,Math.pow(C.sandGlide,hs));gl.uniform1f(s.uFs,hs);tri();pi=1-pi;
     }
   }
   /* 3. scène avec persistance : max(précédent·k, nouvelle image) */
@@ -1693,7 +1705,8 @@ function drawInfo(now){
     const S=brSeqs(),nm=L=>L.length?L.map(s=>s.map(f=>note(f).nm).join('+')).join(' → '):'aucune note';
     brr.textContent=brContemp()?`Contemplatif — chaque phase reçoit un accord de la gamme de Ré mineur pentatonique (Ré, Fa, Sol, La, Do) dont la plaque fait un motif riche et net, formé au milieu de la phase ; les motifs s'enrichissent pendant la descente, ondulent pendant le palier et se simplifient dans la dernière minute. ${brCxCands().length} accords retenus pour cette plaque${C.plateDrv?' (excitation au centre conseillée pour des mandalas symétriques)':''}.${C.brCxSnd==='suite'?' Sons : suite de notes de la liste manuelle (inspiration '+brSeqSnd().in.map(s=>s.map(f=>note(f).nm).join('+')).join(' → ')+' · expiration '+brSeqSnd().ex.map(s=>s.map(f=>note(f).nm).join('+')).join(' → ')+'), indépendante des motifs ; pour la modifier, passer en mode Manuel puis revenir.':''}${BR.cur&&BR.cur.fin?' En cours : inspiration '+BR.cur.fin.map(f=>note(f).nm).join('+')+' · expiration '+BR.cur.fex.map(f=>note(f).nm).join('+')+'.':''}`:C.plate||C.brPick!=='contemp'?`${S.man?'Manuel':'Automatique'} — inspiration : ${nm(S.in)} · expiration : ${nm(S.ex)}. ${np} figure${np>1?'s':''} pure${np>1?'s':''} sur ${A.length} résonances (${C.plate?'plaque':'cuve'}) ; ${brAllRows().filter(r=>!r.res&&r.pur>=C.brPur).length} notes tempérées sur ${brAllRows().filter(r=>!r.res).length} tombent assez près d’une résonance pour une figure pure. Séance : ${C.brRamp>0?fr1(C.brRamp)+' min de descente + ':''}${C.brHold>30?'palier illimité':C.brHold+' min de palier'}.`:'Le mode contemplatif demande une plaque (Physique > Support) : figures pures utilisées.';
     {const T=60/Math.max(C.brFrom,C.brTo),act=Math.max(.5,T-C.brHoldIn-C.brHoldOut),ts=[S.in.length?act*C.brRatio/S.in.length:0,S.ex.length?act*(1-C.brRatio)/S.ex.length:0].filter(x=>x>0);
-      if(ts.length){const m=Math.min(...ts),n=brNsFor(m),ok=brKeff()/n<=m*(.5-C.brFade/2)+1e-9;
+      if(ts.length&&C.brForm!=='vite')brr.textContent+=' Formation progressive : chaque figure se dessine peu à peu et se complète au milieu de son créneau.';
+      else if(ts.length){const m=Math.min(...ts),n=brNsFor(m),ok=brKeff()/n<=m*(.5-C.brFade/2)+1e-9;
         brr.textContent+=` Créneau le plus court ${fr1(m)} s : sable accéléré × ${fr1(n/2)} pour une figure formée à mi-créneau`+(ok?'.':' — trop court même au maximum (× 12) : moins de notes ou rythme plus lent.')}}
     if(BR.listKey!==brLK(S))brListBuild()}
   if(!AU.kind){$('#nt').textContent='—';$('#nf').textContent='aucune source';$('#ml').innerHTML='';$('#src').textContent='';return}
@@ -1718,14 +1731,32 @@ function perfTick(raw,now){if(!PERF.on||PERF.user||document.hidden||raw>.25||raw
   if(!PERF.t0){PERF.t0=now;PERF.last=now;return}if(now-PERF.t0<2000)return;
   PERF.sum+=raw;PERF.n++;if(now-PERF.last<3000||PERF.n<30)return;
   const avg=PERF.sum/PERF.n;PERF.sum=0;PERF.n=0;PERF.last=now;if(avg>.028)degrade(avg)}
+/* v2.35 — montée automatique du nombre de grains (version visiteurs) : pendant l'écran d'accueil, on mesure les intervalles d'image
+   (1,6 s après 1 s de stabilisation) ; si aucune image ne décroche (90ᵉ centile ≤ max(1,25 × référence, référence + 3 ms) et médiane
+   < 22 ms), on passe au palier suivant (65 000 → 147 000 → 262 000 → 524 000 grains ; téléphone : 147 000 au plus) ; au premier
+   décrochage, retour au palier précédent et arrêt. Arrêt aussi dès qu'une source démarre ou que le visiteur règle lui-même.
+   Un allègement pendant l'utilisation mémorise un plafond (localStorage cymascope.gcap) pour les visites suivantes. */
+const PRB={on:LIGHT&&!SOFTGL,t0:0,arr:[],ref:0,up:false};
+function gCap(){try{const v=+localStorage.getItem('cymascope.gcap');return v>0?v:9999}catch(e){return 9999}}
+function probeTick(raw,now){if(!PRB.on)return;const st=$('#start');
+  if(PERF.user||!st||st.classList.contains('hide')){PRB.on=false;return}
+  if(document.hidden||raw<=0||raw>.25){PRB.t0=0;return}
+  if(!PRB.t0){PRB.t0=now;PRB.arr=[];return}
+  if(now-PRB.t0<1000)return;PRB.arr.push(raw);if(now-PRB.t0<2600||PRB.arr.length<20)return;
+  const a=PRB.arr.slice().sort((x,y)=>x-y),med=a[a.length>>1],p90=a[Math.floor(a.length*.9)];PRB.arr=[];PRB.t0=0;
+  if(!PRB.ref)PRB.ref=Math.min(med,1/30);
+  const G=[256,384,512,724],gi=G.indexOf(C.grains),cap=Math.min(MOB?384:724,gCap()),ok=p90<=Math.max(PRB.ref*1.25,PRB.ref+.003)&&med<.022;
+  if(!ok){if(PRB.up&&gi>0){C.grains=G[gi-1];makeGrains();save()}PRB.on=false;return}
+  if(gi<0||gi>=G.length-1||G[gi+1]>cap){PRB.on=false;return}
+  C.grains=G[gi+1];makeGrains();save();PRB.up=true}
 function degrade(avg){const Q=['legere','equilibree','haute'],G=[256,384,512,724],qi=Q.indexOf(C.qual),gi=G.indexOf(C.grains);let m;
   if(qi>0){C.qual=Q[qi-1];makeField();resize();m='qualité '+['légère','équilibrée'][qi-1]}
-  else if(gi>0){C.grains=G[gi-1];makeGrains();m=['65 000','147 000','262 000'][gi-1]+' grains'}
+  else if(gi>0){C.grains=G[gi-1];try{localStorage.setItem('cymascope.gcap',String(G[gi-1]))}catch(e){}makeGrains();m=['65 000','147 000','262 000'][gi-1]+' grains'}
   else{PERF.on=false;toast('Votre carte graphique est à la limite ('+Math.round(1/avg)+' im/s) : la vue Eau (touche 1) ou une plaque ronde sont plus légères.',9000);return}
   save();refreshUI();toast('Fluidité ('+Math.round(1/avg)+' im/s) : passage en '+m+'. Réglages > Machine pour revenir.',5000)}
 function frame(now){
   requestAnimationFrame(frame);
-  const raw=(now-last)/1000,dt=Math.min(.05,Math.max(.001,raw));last=now;perfTick(raw,now);
+  const raw=(now-last)/1000,dt=Math.min(.05,Math.max(.001,raw));last=now;perfTick(raw,now);probeTick(raw,now);
   if(AU.ctx&&AU.kind&&!frozen)analyse(dt,now);
   else if(!AU.kind){AN.peaks=[];AN.dom=null;AN.L*=.97;AN.silent=true;PIT.main=null;PIT.notes=[];for(let i=0;i<12;i++)PIT.chroma[i]*=.95}
   if(C.toneCtl==='main')handTick(now);
@@ -1769,6 +1800,7 @@ const SL=[
   ['brBase','Figure au repos',1,12,1,v=>'n° '+v+' des pures'],
   ['brFig','Nombre de figures',2,8,1,v=>String(v)],
   ['brStep','Écart entre figures',1,4,1,v=>v<2?'consécutives':'une sur '+v],
+  ['brform'],
   ['brFade','Durée du fondu',.05,.4,.01,v=>Math.round(v*100)+' % du créneau'],
   ['brHarm','Harmoniques dans la figure',0,2,.01,v=>v<.01?'aucune (note seule)':'× '+v.toFixed(2).replace('.',',')+' (timbre de l’instrument)'],['brres'],
   ['brcolui'],
@@ -1858,6 +1890,7 @@ function buildPanel(){
       <div class="field"><span>Fond sonore</span><select id="brbg"><option value="aucun">Aucun</option><option value="vagues">Vagues (suivent le souffle)</option><option value="bourdon">Bourdon (tampoura)</option></select></div>
       <div class="field"><span>La figure suit</span><select id="brdrv"><option value="souffle">Le souffle (générateur muet)</option><option value="musique">La musique</option></select></div>
       <p class="hint" style="margin-top:4px">Le rythme glisse du départ à l’arrivée pendant la descente, puis se stabilise. Les figures sont des résonances pures (un seul mode domine) : à l’inspiration on passe de l’une à l’autre par fondu, vers des motifs plus riches ; l’expiration refait le chemin inverse. La liste montre toutes les notes tempérées de 45 Hz à 5 kHz et les résonances exactes (◆) ; fond doré = figure pure. Manuel : « + » ajoute une note (en « Mode accord », elle rejoint le dernier pas et sonne avec lui ; ⁺ = accord) à la suite de l’inspiration ou de l’expiration (numéro = ordre ; recliquer la retire) ; une phase peut n’avoir aucune note. Chaque note sonne au début de son créneau et la plaque prend sa figure. « voir » : une note et sa figure ; ▶ : une phase seule (la séance se met en pause). Réglages appliqués au cycle suivant. Respirer lentement, sans forcer l’amplitude.</p>`;
+    else if(s[0]==='brform')h+=`<div class="field"><span>Formation des figures</span><select id="brform"><option value="prog">Progressive (complète au milieu du créneau)</option><option value="vite">Rapide (dès le début du créneau)</option></select></div>`;
     else if(s[0]==='brcxs')h+=`<div class="field" id="brcxsf"><span>Sons</span><select id="brcxs"><option value="fig">Accords des motifs</option><option value="suite">Suite de notes de la liste manuelle</option></select></div>`;
     else if(s[0]==='brres')h+=`<p class="hint" id="brres" style="margin:2px 0 6px"></p>`;
     else if(s[0]==='brpick')h+=`<div class="field"><span>Choix des figures</span><select id="brpick"><option value="auto">Automatique (résonances pures)</option><option value="manuel">Manuel (liste cochée)</option><option value="contemp">Contemplatif (mandalas qui évoluent)</option></select></div>
@@ -1932,6 +1965,7 @@ function buildPanel(){
   $('#brdrv').onchange=e=>{C.brDrive=e.target.value;save();brDriveSet();markSrc()};
   $('#brshk').onclick=()=>{C.brShake=!C.brShake;save();markSrc()};$('#brtxt').onclick=()=>{C.brText=!C.brText;save();markSrc()};
   $('#brgo').onclick=()=>useSource('souffle');$('#brpre').onclick=brPreset;
+  {const x=$('#brform');if(x){x.value=C.brForm;x.onchange=e=>{C.brForm=e.target.value;save();markSrc()}}}
   {const x=$('#brcxs');if(x)x.onchange=e=>{C.brCxSnd=e.target.value;save();markSrc()}}
   $('#brpick').onchange=e=>{const v=e.target.value;if(v==='manuel'&&!(C.brSeq&&C.brSeq.k===BR.ckey))brSeqInit();C.brPick=v;save();BR.listKey='';markSrc()};
   $('#brlist').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-io]');if(!b)return;e.preventDefault();brSeqToggle(b.dataset.io,+b.dataset.f);BR.listKey='';markSrc()});
