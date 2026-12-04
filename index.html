@@ -53,6 +53,13 @@ select{flex:1;background:#111;color:var(--ink);border:1px solid #e8e4da44;paddin
 #start .row{justify-content:center;gap:10px}
 #start button{padding:.85rem 1.4rem;font-size:.78rem;border-radius:0}
 #start button.main{border-color:#e8e4dacc;background:#e8e4da14}
+#tour button{padding:1rem 1.8rem;font-size:.85rem}#tour button.main{border-color:#e8c27acc;background:#e8c27a1f}
+#srcmore{display:flex;flex-direction:column;align-items:center;gap:.5rem;margin-top:.6rem;opacity:.55;transition:opacity .3s}#srcmore:hover{opacity:1}
+#srcmore>span{font:12px system-ui;opacity:.8}#srcmore button{padding:.45rem .8rem;font-size:.66rem}#srcmore .row{gap:6px}
+#endc{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:.7rem;max-width:30rem;width:calc(100% - 2rem);padding:1.3rem 1.5rem 1.2rem;
+  border:1px solid #e8c27a66;background:#0b0c0ee8;backdrop-filter:blur(6px);text-align:center;font:14px/1.55 system-ui;transition:opacity .6s}
+#endc.hide{opacity:0;pointer-events:none}#endc b{font:400 1.3rem Georgia,serif;letter-spacing:.06em;color:#e8c27a}#endc span{opacity:.8}
+#endc .row{justify-content:center;gap:8px}#endc button.main{border-color:#e8c27acc;background:#e8c27a1f}#endc .x{position:absolute;right:.4rem;top:.3rem;border:0;background:none;font-size:1.2rem;opacity:.6;padding:.2rem .5rem}
 #start small{opacity:.42;max-width:36rem;line-height:1.5;font:12px/1.5 system-ui}
 #msg{position:fixed;left:50%;top:22px;text-align:left;transform:translateX(-50%);z-index:9;background:rgba(20,18,14,.95);border:1px solid #e8c27a77;color:#f0dcb0;padding:10px 16px;border-radius:8px;font:13px/1.5 system-ui;max-width:min(640px,90vw);opacity:0;pointer-events:none;transition:opacity .4s}
 #msg.show{opacity:1}
@@ -65,10 +72,10 @@ canvas{touch-action:none}
   .field{flex-wrap:wrap;gap:2px 8px;margin:7px 0}.field>span:first-child{width:100%;font-size:12px}
   .field input[type=range]{flex:1 1 55%}.field output{width:auto;min-width:70px}.field select{flex:1 1 100%}
   #bar{padding:6px;gap:5px}
-  #start{gap:.9rem;padding:1.2rem}#start h2{font-size:1.8rem;letter-spacing:.08em}#start p{font-size:.9rem}#start .row{gap:6px}#start button{padding:.7rem .9rem}
+  #start{gap:.9rem;padding:1.2rem}#tour button{padding:.8rem 1.1rem}#srcmore button{padding:.4rem .6rem}#start h2{font-size:1.8rem;letter-spacing:.08em}#start p{font-size:.9rem}#start .row{gap:6px}#start button{padding:.7rem .9rem}
   #msg{top:10px;font-size:12px}
 }
-@media (max-height:480px) and (orientation:landscape){#pan{max-height:70vh}#info{display:none}#start p{display:none}}
+@media (max-height:480px) and (orientation:landscape){#pan{max-height:70vh}#info{display:none}#start p{display:none}#srcmore small{display:none}}
 body.touch button{min-height:40px}body.touch select{min-height:38px;font-size:14px}body.touch .field input[type=range]{height:30px}
 body.touch .keys{display:none}body.touch #cam{width:120px;height:90px}
 #fatal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000;z-index:20;padding:3rem;font:14px/1.6 system-ui;white-space:pre-wrap}
@@ -97,7 +104,10 @@ body.touch .keys{display:none}body.touch #cam{width:120px;height:90px}
 </div>
 <div id="start">
   <h2>CYMASCOPE</h2>
-  <p>Le son de votre ordinateur, dessiné par du sable sur une plaque vibrante : de vraies figures de Chladni, calculées pour une plaque de laiton réelle. Chaque fréquence fait vibrer la plaque, et le sable se pose là où elle reste immobile. Touche 1 pour la surface de l'eau, E pour les réglages.</p>
+  <p>Aussi surprenant que cela puisse paraître, le son peut devenir visible et des grains de sable sur un simple plateau trouver chacun leur place en fonction des vibrations sonores, comme attirés par l'harmonie.</p>
+  <p>Pour commencer l'expérience, vous pouvez commencer par une courte séance de relaxation. Installez-vous confortablement et suivez le guide…</p>
+  <div class="row" id="tour"><button class="main" id="tourBr" title="Séance guidée en plein écran — casque conseillé">Respiration guidée (5 mn)</button><button id="tourSkip" title="Démonstration musicale : Tribalwave">Passer</button></div>
+  <div id="srcmore"><span>Ou choisissez directement une source :</span>
   <div class="row">
     <button class="main" data-src="pc">Son du PC</button>
     <button data-src="in">Micro / entrée</button>
@@ -107,8 +117,9 @@ body.touch .keys{display:none}body.touch #cam{width:120px;height:90px}
     <button data-src="tone">Note pure</button>
     <button data-src="souffle">Respiration guidée</button>
   </div>
-  <small>Son du PC : dans la fenêtre de partage, onglet « Écran entier », activez « Partager aussi l'audio du système » (en bas) puis Partager. Autre possibilité : partager l'onglet qui joue la musique (YouTube…) avec son audio. Rien n'est enregistré ni envoyé, l'image est ignorée.</small>
+  <small>Son du PC : dans la fenêtre de partage, onglet « Écran entier », activez « Partager aussi l'audio du système » (en bas) puis Partager. Autre possibilité : partager l'onglet qui joue la musique (YouTube…) avec son audio. Rien n'est enregistré ni envoyé, l'image est ignorée.</small></div>
 </div>
+<div id="endc" class="hide"><button class="x" title="Fermer">×</button><b></b><span></span><div class="row"></div></div>
 <div id="msg"></div>
 <div id="fatal"></div>
 <input id="fin" type="file" accept="audio/*" hidden>
@@ -132,10 +143,10 @@ const DEF={view:'sable',pal:0,sens:1,gamma:.667,flo:40,q:60,inertia:.35,rot:.15,
 Object.assign(DEF,{"view":"sable","pal":2,"sens":0.64,"gamma":0.732,"flo":37,"q":99,"inertia":0.331,"rot":0.291,"strobe":0.093,"relief":1.77,"ring":0.541,"persist":0.638,"bloom":0.457,"drops":0.899,"grainI":1.514,"grains":724,"qual":"haute","hue":0.146,"pure":3.774,"fin":3.441,"info":false,"bezel":true,"eqLo":0.75,"eqMid":0.53,"eqHi":1,"gate":-70,"agc":2.9,"onset":1.9,"cfgV":2,"support":"auto","sandLine":0.86,"sandThick":0.176,"sandRot":1,"sandJit":0.874,"sandDrift":0.981,"sandGlide":0.549,"sandSz":1.445,"sandCol":0,"shape":"carree","plateS":0.69,"plateDrv":0,"plateRot":false,"mat":"alu","plSize":47,"plThick":1,"sqOri":"losange","realAmp":false,"forceV":0.353,"rhy":"temps","shk":1.2,"shkMix":0.241,"auto":"off","rndLock":false,"rndFade":1.2,"toneMidi":86,"toneCtl":"sel","toneSnap":false,"edgeF":0.206,"rimI":0.512,"auraOn":false,"auraCol":2,"auraMode":0,"auraI":1.274,"reach":1.443,"flow":0.8,"rays":6,"breath":0.371,"stars":0.067,"auraSens":1.43,"rotMode":2,"rotStep":22,"rotEase":0.462,"rotDiv":1,"rotAlt":false,"symLock":true,"auraRot":true});
 /* Respiration guidée (v2.14) ; parcours de figures pures et couleurs du souffle (v2.15) */
 Object.assign(DEF,{brFrom:10,brTo:6,brRamp:5,brHold:5,brRatio:.4,brHoldIn:0,brHoldOut:0,brInst:'hang',brNotes:2,brBg:'vagues',brVol:1,brBgVol:.6,brDrive:'souffle',brBase:1,brShake:true,brText:true,
-  brPick:'auto',brSel:{k:'',f:[]},brSeq:{k:'',in:[],ex:[]},brShow:'tout',brHarm:1,brChord:false,dispK:1,envMode:'aura',wLook:'jour',cornerR:.25,bezEq:.3,wGap:1.8,wSmooth:.6,wAmp:1,wSpeed:1,wWind:.1,wLight:1,brPur:.7,brFig:3,brStep:1,brHoldF:.4,brFade:.15,brColOn:true,brColP:'turq',brColIn:'#4fd1c5',brColEx:'#f6ad55',brColI:.6});
+  brPick:'auto',brSel:{k:'',f:[]},brSeq:{k:'',in:[],ex:[]},brShow:'tout',brHarm:1,brChord:false,dispK:1,envMode:'aura',wLook:'jour',cornerR:.25,bezEq:.3,brCx:1,brCxSnd:'fig',wGap:1.8,wSmooth:.6,wAmp:1,wSpeed:1,wWind:.1,wLight:1,brPur:.7,brFig:3,brStep:1,brHoldF:.4,brFade:.15,brColOn:true,brColP:'turq',brColIn:'#4fd1c5',brColEx:'#f6ad55',brColI:.6});
 /* LIGHT = version pour visiteurs (en ligne, envoi) : départ en qualité Équilibrée et 147 000 grains, rendu logiciel détecté,
    puis allègement automatique si l'image ralentit. La version locale garde LIGHT = false. */
-const VERSION='2.31 · 04/12/2026';
+const VERSION='2.34 · 04/12/2026';
 const LIGHT=true;   /* version visiteurs */
 /* MOB : téléphone ou tablette (pas de capture du son des autres applis, GPU plus modeste) ; TOUCH : pointeur grossier, réévalué en direct */
 const MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
@@ -157,7 +168,7 @@ const CFG_ENUM={view:['eau','sable','deux'],support:['auto','cuve','plaque'],sha
   rhy:['off','kick','temps','mesure','m4'],auto:['off','temps','mesure','m2','m4','m8','10s','30s'],toneCtl:['sel','souris','main'],qual:['legere','equilibree','haute'],
   mat:['laiton','acier','alu','cuivre','verre','bois'],grains:[256,384,512,724],pal:[0,1,2,3,4],auraCol:[0,1,2],auraMode:[0,1],bezMode:['deux','spectre','notes'],
   rotMode:[0,1,2,3],rotDiv:[.5,1,2,4],plateDrv:[0,1,2],sandCol:[0,1,2,3,4],
-  brInst:['hang','bol','flute','aucun'],brBg:['aucun','vagues','bourdon'],brDrive:['souffle','musique'],brPick:['auto','manuel'],brShow:['tout','res','notes','pures'],envMode:['aura','eau'],wLook:['jour','nuit'],brColP:['turq','bleu','vert','or','perso']};
+  brInst:['hang','bol','flute','aucun'],brBg:['aucun','vagues','bourdon'],brDrive:['souffle','musique'],brPick:['auto','manuel','contemp'],brCxSnd:['fig','suite'],brShow:['tout','res','notes','pures'],envMode:['aura','eau'],wLook:['jour','nuit'],brColP:['turq','bleu','vert','or','perso']};
 function exportCfg(){const r={};for(const k in DEF)if(!CFG_SKIP.includes(k))r[k]=C[k];
   const o={application:'Cymascope',format:1,date:new Date().toISOString(),reglages:r};
   const b=new Blob([JSON.stringify(o,null,2)],{type:'application/json'}),a=document.createElement('a');
@@ -400,6 +411,23 @@ const SRCN={pc:'Son du PC',in:'Entrée audio',file:'Fichier',demo:'Démo',tribal
 /* ===== Kit de démonstration « Tribalwave » (v2.29) : morceau Tribalwave.mp3 posé à côté de la page + réglages d'Alain du 03/12/2026 23:23
    (respiration, note pure et hasard exclus ; qualité et nombre de grains seulement dans la version locale). En ligne : lecture en flux ;
    sur le disque (file://) : lecture via XMLHttpRequest si le navigateur l'autorise, sinon on demande le fichier (une fois par lancement). */
+/* ===== Parcours d'accueil (v2.33) : « Respiration guidée (5 mn) » (réglages BR_TOUR, mode contemplatif, plein écran)
+   ou « Passer » (Tribalwave joué une fois) ; à la fin de l'un ou de l'autre, carte d'invitation (#endc). */
+const BR_TOUR={"view":"sable","pal":2,"sens":0.64,"gamma":0.53,"flo":37,"q":99,"inertia":0.331,"rot":0.291,"strobe":0.093,"relief":1.48,"ring":0.97,"persist":0.55,"bloom":0.76,"drops":0.899,"grainI":1.514,"grains":724,"qual":"equilibree","hue":0.146,"pure":3.774,"fin":2.2,"info":false,"bezel":true,"bezI":2.63,"bezMode":"spectre","eqLo":0.75,"eqMid":0.53,"eqHi":1,"gate":-70,"agc":2.9,"onset":1.9,"support":"auto","sandLine":0.36,"sandThick":0.176,"sandRot":1,"sandJit":0.88,"sandDrift":1.61,"sandGlide":0.92,"sandSz":1.445,"sandCol":0,"patina":0.9767075432709351,"plLum":1,"shape":"carree","plateS":0.69,"plateDrv":0,"plateRot":false,"mat":"alu","plSize":47,"plThick":1,"sqOri":"losange","realAmp":false,"forceV":0.353,"rhy":"kick","shk":0.55,"shkMix":0.32,"rndFade":1.2,"toneMidi":86,"toneCtl":"sel","toneSnap":false,"edgeF":0.206,"rimI":0.512,"auraOn":true,"auraCol":0,"auraMode":0,"auraI":0.5,"reach":0.2,"flow":0.8,"rays":6,"breath":0.11,"stars":0,"auraSens":1.43,"rotMode":0,"rotStep":22,"rotEase":0.462,"rotDiv":1,"rotAlt":false,"symLock":true,"auraRot":true,"brFrom":7,"brTo":5,"brRamp":4,"brHold":1,"brRatio":0.5,"brHoldIn":0,"brHoldOut":0,"brInst":"bol","brNotes":2,"brBg":"vagues","brVol":1,"brBgVol":0.6,"brDrive":"souffle","brBase":1,"brShake":true,"brText":true,"brPick":"contemp","brSeq":{"k":"23|4.946319222390217|true|true|false|0|37|0.53|99|alu|47|1|false","in":[[136.74433197375956]],"ex":[[69.29565774421802],[77.78174593052023]]},"brShow":"tout","brHarm":2,"brChord":false,"dispK":0.99,"envMode":"eau","wLook":"nuit","cornerR":0.14,"bezEq":0.26,"wGap":3.9,"wSmooth":1,"wAmp":2.27,"wSpeed":0.86,"wWind":0.5,"wLight":1.24,"brPur":0.7,"brFig":3,"brStep":1,"brHoldF":0.4,"brFade":0.15,"brColOn":true,"brColP":"turq","brColIn":"#4fd1c5","brColEx":"#f6ad55","brColI":0.6,"brCxSnd":"suite"};
+let KITONCE=false;
+function tourApply(o){const k={};for(const n in o)if(n in DEF&&typeof o[n]===typeof DEF[n])k[n]=o[n];if(LIGHT){delete k.qual;delete k.grains}
+  const q=C.qual,g=C.grains;applyCfg(k,0);if(C.qual!==q){makeField();resize()}if(C.grains!==g)makeGrains()}
+function tourBreath(){try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+  tourApply(BR_TOUR);BR.tour=true;useSource('souffle')}
+function tourSkip(){KITONCE=true;useSource('tribal')}
+function endCard(kind){const el=$('#endc');if(!el)return;const b=el.querySelector('.row');
+  const btn=(t,f,m)=>{const x=document.createElement('button');x.textContent=t;if(m)x.className='main';x.onclick=()=>{endHide();f()};b.appendChild(x)};b.innerHTML='';
+  if(kind==='souffle'){el.querySelector('b').textContent='Séance terminée';el.querySelector('span').textContent="Prenez le temps de revenir doucement. Quand vous le souhaitez, découvrez ce que la musique dessine sur la plaque.";
+    btn('Écouter Tribalwave',tourSkip,true);btn('Explorer par moi-même',()=>$('#bset').click())}
+  else{el.querySelector('b').textContent='À vous de jouer';el.querySelector('span').textContent="Faites danser le sable sur vos propres morceaux : choisissez un fichier audio (ou glissez-le sur la page), le son de votre ordinateur ou votre micro. Explorez aussi les réglages : matériau et taille de la plaque, sable, eau, couleurs… (touche E).";
+    btn('Choisir un fichier audio',()=>useSource('file'),true);btn('Ouvrir les réglages',()=>$('#bset').click());btn('Réécouter Tribalwave',()=>useSource('tribal'))}
+  el.classList.remove('hide')}
+function endHide(){const el=$('#endc');if(el)el.classList.add('hide')}
 const KIT_F='Tribalwave.mp3',KIT_TW={"view":"sable","pal":2,"sens":0.64,"gamma":0.53,"flo":37,"q":99,"inertia":0.331,"rot":0.291,"strobe":0.093,"relief":1.48,"ring":0.97,"persist":0.55,"bloom":0.76,"drops":0.899,"grainI":1.514,"grains":724,"qual":"legere","hue":0.146,"pure":3.774,"fin":2.2,"info":false,"bezel":true,"bezI":2.63,"bezMode":"spectre","eqLo":0.75,"eqMid":0.53,"eqHi":1,"gate":-70,"agc":2.9,"onset":1.9,"support":"auto","sandLine":1,"sandThick":0.176,"sandRot":1,"sandJit":0.88,"sandDrift":1.61,"sandGlide":0.92,"sandSz":1.445,"sandCol":0,"patina":0.9767075432709351,"plLum":1,"shape":"carree","plateS":0.69,"plateDrv":0,"plateRot":false,"mat":"alu","plSize":47,"plThick":1,"sqOri":"losange","realAmp":false,"forceV":0.353,"rhy":"kick","shk":0.55,"shkMix":0.32,"edgeF":0.206,"rimI":0.512,"auraOn":true,"auraCol":0,"auraMode":0,"auraI":0.5,"reach":0.2,"flow":0.8,"rays":6,"stars":0,"auraSens":1.43,"rotMode":0,"rotStep":22,"rotEase":0.462,"rotDiv":1,"rotAlt":false,"symLock":true,"auraRot":true,"dispK":0.99,"envMode":"eau","wLook":"nuit","cornerR":0.14,"bezEq":0.26,"wGap":3.9,"wSmooth":1,"wAmp":1.76,"wSpeed":0.99,"wWind":0.5,"wLight":1.24};
 let KITPICK=false;
 function kitURL(){if(location.protocol!=='file:')return Promise.resolve(KIT_F);
@@ -440,13 +468,13 @@ async function useSource(kind,arg){
       await el.play();AU.label=arg.name.replace(/\.[^.]+$/,'');
     }else if(kind==='demo'){startDemo();AU.label='Démo — accords et gouttes'}
     else if(kind==='tribal'){
-      const el=AU.el=new Audio(typeof arg==='string'?arg:URL.createObjectURL(arg));el.loop=true;
+      const el=AU.el=new Audio(typeof arg==='string'?arg:URL.createObjectURL(arg));el.loop=!KITONCE;KITONCE=false;el.onended=()=>{if(AU.el===el)endCard('tribal')};
       AU.src=AU.ctx.createMediaElementSource(el);AU.src.connect(AU.in);AU.src.connect(AU.ctx.destination);
       try{await el.play()}catch(e){if(e&&e.name==='NotAllowedError')throw e;throw new Error('Morceau « Tribalwave.mp3 » introuvable : il doit se trouver dans le même dossier que la page.')}
       kitApply();AU.label='Tribalwave';toast('Tribalwave — réglages du kit appliqués (W : revenir aux vôtres).',5000)}
     else if(kind==='tone'){startTone();AU.label=toneLbl();if(C.toneCtl==='main')startHand()}
     else if(kind==='souffle'){startBreath();AU.label='Respiration guidée'}
-    AU.kind=kind;$('#start').classList.add('hide');markSrc();keepAwake(true);
+    AU.kind=kind;$('#start').classList.add('hide');if(kind!=='souffle')BR.tour=false;endHide();markSrc();keepAwake(true);
   }catch(e){
     stopSource();markSrc();
     toast(e&&e.name==='NotAllowedError'?'Accès refusé ou partage annulé.':(e&&e.message)||String(e),15000);
@@ -624,7 +652,7 @@ function brBgSchedule(c){const b=BR.bg;if(!b)return;if(b.sched){b.sched(c);retur
    la note j d'une phase de k notes sonne à j/k de la phase ; « suit la musique » → gamme Ré celtique. */
 function brPlay(inst,t,d,f,v,cr,dest){if(inst==='hang')brHang(t,f,v,dest);else if(inst==='bol')brBowl(t,f,v,dest);else if(inst==='flute')brFlute(t,d,f,v,cr,dest)}
 function brSounds(c){const inst=C.brInst,ti=c.t,te=c.t+c.I+c.hi;if(inst==='aucun')return;
-  if(C.brDrive!=='musique'){const S=brSeqs(),play=(L,t0,d,up)=>{const k=L.length;L.forEach((s,j)=>{const q=k>1?j/(k-1):0,v=(up?.75+.25*q:1-.3*q)/Math.sqrt(s.length);s.forEach((f,i)=>brPlay(inst,t0+j*d/k+i*.012,d/k,f,v,up?1:-1))})};
+  if(C.brDrive!=='musique'){const S=c.fin?(C.brCxSnd==='suite'?brSeqSnd():{in:[c.fin],ex:[c.fex]}):brSeqs(),play=(L,t0,d,up)=>{const k=L.length;L.forEach((s,j)=>{const q=k>1?j/(k-1):0,v=(up?.75+.25*q:1-.3*q)/Math.sqrt(s.length);s.forEach((f,i)=>brPlay(inst,t0+j*d/k+i*.012,d/k,f,v,up?1:-1))})};
     play(S.in,ti,c.I,true);play(S.ex,te,c.E,false);return}
   const n=Math.max(1,Math.min(5,Math.round(C.brNotes))),q=j=>n>1?j/(n-1):0;
   if(inst==='hang'){BR_IN[n].forEach((m,j)=>brHang(ti+j*c.I/n,midiF(m),.7+.3*q(j)));BR_OUT[n].forEach((m,j)=>brHang(te+j*c.E/n,midiF(m),1-.3*q(j)))}
@@ -635,11 +663,12 @@ function brPreviewSound(f){ensureCtx();brBufs();const ctx=AU.ctx,t=ctx.currentTi
   if(!BR.pv){BR.pv=ctx.createGain();BR.pv.connect(ctx.destination)}BR.pv.gain.value=C.brVol;
   if(inst==='hang')brHang(t,f,1,BR.pv);else if(inst==='bol')brBowl(t,f,1,BR.pv);else brFlute(t,2.5,f,1,1,BR.pv)}
 function brPlan(t){const e=t-BR.t0,ramp=C.brRamp*60,hold=C.brHold>30?Infinity:C.brHold*60;
-  if(e>=ramp+hold-.01){BR.end=true;BR.endT=t;{const fe=C.brDrive!=='musique'?brSeqs().rest[0]:midiF(50);if(C.brInst==='hang')brHang(t,fe,.9);else if(C.brInst!=='aucun')brBowl(t,fe,.9)}
+  if(e>=ramp+hold-.01){BR.end=true;BR.endT=t;{const fe=C.brDrive!=='musique'?(brContemp()&&C.brCxSnd==='suite'?brSeqSnd().rest[0]:brContemp()&&BR.cxEx?Math.min(...BR.cxEx):brSeqs().rest[0]):midiF(50);if(C.brInst==='hang')brHang(t,fe,.9);else if(C.brInst!=='aucun')brBowl(t,fe,.9)}
     if(BR.bgG)BR.bgG.gain.setTargetAtTime(0,t+1,2.5);return}
   const T0=60/C.brFrom,T1=60/C.brTo,u=ramp>0?Math.min(1,e/ramp):1,T=T0+(T1-T0)*u;
   let hi=C.brHoldIn,ho=C.brHoldOut;const hs=hi+ho;if(hs>T*.5){hi*=T*.5/hs;ho*=T*.5/hs}
   const act=T-hi-ho,I=act*C.brRatio,E=act-I,c={t,T,I,hi,E,ho,rate:60/T,k:BR.n++,ramp:e<ramp};
+  if(brContemp()){c.pex=BR.cxEx||brCxRest();c.fin=brCxPick(e,true,BR.cxIn,c.k)||c.pex;c.fex=brCxPick(e+I+hi,false,BR.cxEx,c.k)||c.pex;BR.cxIn=c.fin;BR.cxEx=c.fex}
   BR.cyc.push(c);BR.next=t+T;brSounds(c);brBgSchedule(c)}
 function brTick(){const ctx=AU.ctx;if(!ctx||!BR.mus||BR.paused)return;const H=ctx.currentTime+2.5;
   while(!BR.end&&BR.next<H)brPlan(BR.next);
@@ -654,7 +683,7 @@ function startBreath(){const ctx=AU.ctx,t=ctx.currentTime;brBufs();
   BR.sg=ctx.createGain();BR.sg.connect(mus);mus.connect(out);mus.connect(rv);rv.connect(wet).connect(out);bg.connect(out);bg.connect(bgs).connect(rv);
   BR.tap=ctx.createGain();BR.tap.gain.value=0;mus.connect(BR.tap).connect(AU.in);
   brDriveSet();
-  Object.assign(BR,{paused:null,ptest:null,lastPk:[],cyc:[],n:0,end:false,endT:0,done:false,lastK:-1,ph:'prep',b:0,cur:null,nodes:[]});BR.t0=BR.next=BR.startT=t+3;
+  Object.assign(BR,{cxIn:null,cxEx:null,cxRec:[],seed:Math.random()*1000,paused:null,ptest:null,lastPk:[],cyc:[],n:0,end:false,endT:0,done:false,lastK:-1,ph:'prep',b:0,cur:null,nodes:[]});BR.t0=BR.next=BR.startT=t+3;
   brBgStart();BR.timer=setInterval(brTick,100);brTick()}
 function stopBreath(){if(BR.timer){clearInterval(BR.timer);BR.timer=0}if(!BR.mus)return;const t=AU.ctx.currentTime;
   for(const n of BR.nodes)try{n.stop(t+.6)}catch(e){}BR.nodes=[];brBgStop();
@@ -723,6 +752,40 @@ function brPhasePk(L,u,prev){const k=L.length;if(!k)return brExpand(prev,1,[]);c
    t90 ≈ ½·fondu + K/N × (0,98 / attraction)^1,17, N = sous-pas de sable par image (2 d'ordinaire) ; K mesuré 4,2 à 8,2 s·pas
    selon la paire de figures (70→137 Hz le plus lent) ; K = 9 retenu (pire cas + 10 %).
    N = ⌈K·(0,98/attraction)^1,17 / (créneau·(½ − ½·fondu))⌉, borné à 2…24 ; au-delà, la figure ne peut pas se former à temps. */
+/* ===== Mode contemplatif (v2.32) =====
+   Au lieu d'une résonance pure par note, chaque phase reçoit un accord (1 à 3 notes de Ré mineur pentatonique entre Fa2 et La5, sur 2 octaves au plus)
+   que la plaque transforme en motif élaboré, comme avec la musique. Critères (réponse forcée calculée comme plateDrive, harmoniques comprises) :
+   richesse n = nombre effectif de modes (1/Σp², p = part d'énergie de chaque mode) ; netteté = |Σc²|/Σ|c|² (1 = modes en phase ou en
+   opposition → lignes nodales nettes ; faible = modes en quadrature → amas). Retenus : netteté ≥ 0,8. Inspiration : accords aigus,
+   expiration : accords graves. Cible de richesse : 2,5 au départ → 5,5 à la fin de la descente, ondulation ± 0,9 (3 min) au palier,
+   retour à 2,5 dans la dernière minute ; × « Richesse des figures ». Tirage pondéré parmi les 5 meilleurs, sans répéter les 8 derniers,
+   bonus si une note est commune avec le motif précédent de la même phase. */
+const BR_CPOOL=[53,55,57,60,62,65,67,69,72,74,77,79,81,84,86,89,91,93];   /* Fa2 … La5 (175 Hz – 1,76 kHz), registre des motifs de Tribalwave */
+const brContemp=()=>C.brPick==='contemp'&&C.plate&&C.brDrive!=='musique';
+function brCxEval(step){const P=brExpand(step,1,[]),dv=drvIdx(),Q=plateQ(),N=MS.length,cr=new Float64Array(N),ci=new Float64Array(N),tr=new Float64Array(N),ti=new Float64Array(N);
+  for(const p of P){const a=alphaOf(p.f);if(a>PKMAX*1.25)continue;let mx=1e-30;
+    for(let j=0;j<N;j++){const M=MS[j],q=M.a/a,r=q**4-1,g=q*q/Q,d=r*r+g*g;tr[j]=M.w[dv]*r/d;ti[j]=-M.w[dv]*g/d;const v=Math.hypot(tr[j],ti[j]);if(v>mx)mx=v}
+    const k=p.amp/mx;for(let j=0;j<N;j++){cr[j]+=k*tr[j];ci[j]+=k*ti[j]}}
+  let t=0,t2=0,sr=0,si=0;for(let j=0;j<N;j++){const e=cr[j]*cr[j]+ci[j]*ci[j];t+=e;t2+=e*e;sr+=cr[j]*cr[j]-ci[j]*ci[j];si+=2*cr[j]*ci[j]}
+  return t>0?{n:t*t/t2,coh:Math.hypot(sr,si)/t}:{n:0,coh:0}}
+function brCxCands(){brCands();const key=BR.ckey+'|'+C.brInst+'|'+C.brHarm;if(BR.cxk===key)return BR.cx;BR.cxk=key;
+  const F=BR_CPOOL.map(midiF).filter(f=>f>=45&&f<=5000&&alphaOf(f)<=PKMAX),L=[];
+  const push=st=>{const e=brCxEval(st);if(e.coh>=.8&&e.n>=1.5)L.push({s:st,n:e.n,coh:e.coh,m:Math.exp(st.reduce((a,f)=>a+Math.log(f),0)/st.length)})};
+  for(let i=0;i<F.length;i++){push([F[i]]);for(let j=i+1;j<F.length&&F[j]<=F[i]*4.01;j++){push([F[i],F[j]]);for(let k=j+1;k<F.length&&F[k]<=F[i]*4.01;k++)push([F[i],F[j],F[k]])}}
+  const ms=L.map(c=>c.m).sort((a,b)=>a-b);BR.cxMed=ms[ms.length>>1]||440;return BR.cx=L}
+function brCxTarget(e){const ramp=C.brRamp*60,hold=C.brHold>30?Infinity:C.brHold*60;
+  let t=2.5+3*Math.min(1,ramp>0?Math.max(0,e)/ramp:1);if(e>ramp)t+=.9*Math.sin((e-ramp)/180*2*Math.PI);
+  if(isFinite(hold)){const r=ramp+hold-e;if(r<60)t=2.5+(t-2.5)*Math.max(0,r/60)}return Math.max(1.5,t*(C.brCx||1))}
+const brRnd=k=>{const x=Math.sin(k*12.9898+(BR.seed||0)*78.233)*43758.5453;return x-Math.floor(x)};
+function brCxPick(e,up,prev,k){const L=brCxCands();if(!L.length)return null;const T=brCxTarget(e),rec=BR.cxRec||(BR.cxRec=[]),med=BR.cxMed,sc=[];
+  for(const c of L){if(up?c.m<med:c.m>=med)continue;const key=brSK(c.s);let v=2*Math.abs(Math.log(c.n/T))+3*(1-c.coh);
+    if(rec.includes(key))v+=2;if(prev&&c.s.some(f=>prev.some(g=>Math.abs(f/g-1)<1e-3)))v-=.3;sc.push([v,c])}
+  if(!sc.length)return L[0].s;sc.sort((a,b)=>a[0]-b[0]);const r=brRnd(k*2+(up?1:0)),c=sc[Math.min(sc.length-1,Math.floor(r*r*5))][1];
+  rec.push(brSK(c.s));if(rec.length>8)rec.shift();return c.s.slice()}
+/* v2.34 : sons « suite » = la suite de notes enregistrée en mode manuel (pour cette plaque), quel que soit le choix des figures */
+function brSeqSnd(){brCands();const q=C.brSeq;if(q&&q.k===BR.ckey&&Array.isArray(q.in)&&Array.isArray(q.ex)){const I=brSteps(q.in),E=brSteps(q.ex);
+  if(I.length||E.length)return{in:I,ex:E,rest:E.length?E[E.length-1]:I[I.length-1]}}return brSeqs()}
+function brCxRest(){const L=brCxCands();let b=null;for(const c of L)if(c.m<BR.cxMed&&(!b||c.n<b.n))b=c;return b?b.s.slice():[110]}
 const BR_K=9;
 const brKeff=()=>BR_K*Math.pow(.98/Math.max(.2,C.sandDrift),1.17);
 function brNsFor(Ts){if(!(Ts>0))return 2;return Math.max(2,Math.min(24,Math.ceil(brKeff()/(Ts*(.5-C.brFade/2)))))}
@@ -783,10 +846,11 @@ function brFrame(){const ctx=AU.ctx;if(!ctx||!BR.mus)return;
       else{ph='hout';rem=c.T-x;d=c.ho}}}
   Object.assign(BR,{b,ph,rem,pd:d,cur:c});
   if(c&&c.k!==BR.lastK){BR.lastK=c.k;if(C.brShake)shakePulse(.5)}
-  if(ph==='fin'&&!BR.done){BR.done=true;toast('Séance terminée. Restez un moment avec votre respiration naturelle.',8000)}
+  if(ph==='fin'&&!BR.done){BR.done=true;if(BR.tour){BR.tour=false;setTimeout(()=>{if(AU.kind==='souffle')endCard('souffle')},7000)}toast('Séance terminée. Restez un moment avec votre respiration naturelle.',8000)}
   brColTick(ph);if(C.brDrive==='musique')return;
-  const S=brSeqs();let P;BR.ns=2;
-  if(ph==='in'){P=brPhasePk(S.in,x/c.I,brEndFig(S,false));if(S.in.length)BR.ns=brNsFor(c.I/S.in.length)}
+  const S=c&&c.fin?{in:[c.fin],ex:[c.fex],rest:c.fex}:brSeqs();let P;BR.ns=2;
+  if(!c&&brContemp()&&BR.cyc.length)P=brExpand(BR.cyc[0].pex,1,[]);
+  else if(ph==='in'){P=brPhasePk(S.in,x/c.I,c.fin?c.pex:brEndFig(S,false));if(S.in.length)BR.ns=brNsFor(c.I/S.in.length)}
   else if(ph==='out'){P=brPhasePk(S.ex,(x-c.I-c.hi)/c.E,brEndFig(S,true));if(S.ex.length)BR.ns=brNsFor(c.E/S.ex.length)}
   else P=brExpand(brEndFig(S,ph==='hin'),1,[]);
   brSetPk(P);AN.L=.3+.3*b}
@@ -1627,7 +1691,7 @@ function drawInfo(now){
   const d=C.bezMode==='spectre'?AN.dom:PIT.main;
   const brr=$('#brres');if(brr&&$('#pan').classList.contains('open')){brPathCalc();const A=BR.cands,np=A.filter(c=>c.pur>=C.brPur).length,man=C.brPick==='manuel'&&C.brSel&&C.brSel.k===BR.ckey&&C.brSel.f.length>=2;
     const S=brSeqs(),nm=L=>L.length?L.map(s=>s.map(f=>note(f).nm).join('+')).join(' → '):'aucune note';
-    brr.textContent=`${S.man?'Manuel':'Automatique'} — inspiration : ${nm(S.in)} · expiration : ${nm(S.ex)}. ${np} figure${np>1?'s':''} pure${np>1?'s':''} sur ${A.length} résonances (${C.plate?'plaque':'cuve'}) ; ${brAllRows().filter(r=>!r.res&&r.pur>=C.brPur).length} notes tempérées sur ${brAllRows().filter(r=>!r.res).length} tombent assez près d’une résonance pour une figure pure. Séance : ${C.brRamp>0?fr1(C.brRamp)+' min de descente + ':''}${C.brHold>30?'palier illimité':C.brHold+' min de palier'}.`;
+    brr.textContent=brContemp()?`Contemplatif — chaque phase reçoit un accord de la gamme de Ré mineur pentatonique (Ré, Fa, Sol, La, Do) dont la plaque fait un motif riche et net, formé au milieu de la phase ; les motifs s'enrichissent pendant la descente, ondulent pendant le palier et se simplifient dans la dernière minute. ${brCxCands().length} accords retenus pour cette plaque${C.plateDrv?' (excitation au centre conseillée pour des mandalas symétriques)':''}.${C.brCxSnd==='suite'?' Sons : suite de notes de la liste manuelle (inspiration '+brSeqSnd().in.map(s=>s.map(f=>note(f).nm).join('+')).join(' → ')+' · expiration '+brSeqSnd().ex.map(s=>s.map(f=>note(f).nm).join('+')).join(' → ')+'), indépendante des motifs ; pour la modifier, passer en mode Manuel puis revenir.':''}${BR.cur&&BR.cur.fin?' En cours : inspiration '+BR.cur.fin.map(f=>note(f).nm).join('+')+' · expiration '+BR.cur.fex.map(f=>note(f).nm).join('+')+'.':''}`:C.plate||C.brPick!=='contemp'?`${S.man?'Manuel':'Automatique'} — inspiration : ${nm(S.in)} · expiration : ${nm(S.ex)}. ${np} figure${np>1?'s':''} pure${np>1?'s':''} sur ${A.length} résonances (${C.plate?'plaque':'cuve'}) ; ${brAllRows().filter(r=>!r.res&&r.pur>=C.brPur).length} notes tempérées sur ${brAllRows().filter(r=>!r.res).length} tombent assez près d’une résonance pour une figure pure. Séance : ${C.brRamp>0?fr1(C.brRamp)+' min de descente + ':''}${C.brHold>30?'palier illimité':C.brHold+' min de palier'}.`:'Le mode contemplatif demande une plaque (Physique > Support) : figures pures utilisées.';
     {const T=60/Math.max(C.brFrom,C.brTo),act=Math.max(.5,T-C.brHoldIn-C.brHoldOut),ts=[S.in.length?act*C.brRatio/S.in.length:0,S.ex.length?act*(1-C.brRatio)/S.ex.length:0].filter(x=>x>0);
       if(ts.length){const m=Math.min(...ts),n=brNsFor(m),ok=brKeff()/n<=m*(.5-C.brFade/2)+1e-9;
         brr.textContent+=` Créneau le plus court ${fr1(m)} s : sable accéléré × ${fr1(n/2)} pour une figure formée à mi-créneau`+(ok?'.':' — trop court même au maximum (× 12) : moins de notes ou rythme plus lent.')}}
@@ -1700,6 +1764,8 @@ const SL=[
   ['brBgVol','Volume du fond',0,1.5,.01,v=>Math.round(v*100)+' %'],
   ['brpick'],
   ['brPur','Pureté minimale',.3,.95,.01,v=>Math.round(v*100)+' %'],
+  ['brcxs'],
+  ['brCx','Richesse des figures',.5,1.6,.01,v=>v<.75?'sobres':v>1.3?'très riches':'× '+v.toFixed(2).replace('.',',')],
   ['brBase','Figure au repos',1,12,1,v=>'n° '+v+' des pures'],
   ['brFig','Nombre de figures',2,8,1,v=>String(v)],
   ['brStep','Écart entre figures',1,4,1,v=>v<2?'consécutives':'une sur '+v],
@@ -1792,9 +1858,10 @@ function buildPanel(){
       <div class="field"><span>Fond sonore</span><select id="brbg"><option value="aucun">Aucun</option><option value="vagues">Vagues (suivent le souffle)</option><option value="bourdon">Bourdon (tampoura)</option></select></div>
       <div class="field"><span>La figure suit</span><select id="brdrv"><option value="souffle">Le souffle (générateur muet)</option><option value="musique">La musique</option></select></div>
       <p class="hint" style="margin-top:4px">Le rythme glisse du départ à l’arrivée pendant la descente, puis se stabilise. Les figures sont des résonances pures (un seul mode domine) : à l’inspiration on passe de l’une à l’autre par fondu, vers des motifs plus riches ; l’expiration refait le chemin inverse. La liste montre toutes les notes tempérées de 45 Hz à 5 kHz et les résonances exactes (◆) ; fond doré = figure pure. Manuel : « + » ajoute une note (en « Mode accord », elle rejoint le dernier pas et sonne avec lui ; ⁺ = accord) à la suite de l’inspiration ou de l’expiration (numéro = ordre ; recliquer la retire) ; une phase peut n’avoir aucune note. Chaque note sonne au début de son créneau et la plaque prend sa figure. « voir » : une note et sa figure ; ▶ : une phase seule (la séance se met en pause). Réglages appliqués au cycle suivant. Respirer lentement, sans forcer l’amplitude.</p>`;
+    else if(s[0]==='brcxs')h+=`<div class="field" id="brcxsf"><span>Sons</span><select id="brcxs"><option value="fig">Accords des motifs</option><option value="suite">Suite de notes de la liste manuelle</option></select></div>`;
     else if(s[0]==='brres')h+=`<p class="hint" id="brres" style="margin:2px 0 6px"></p>`;
-    else if(s[0]==='brpick')h+=`<div class="field"><span>Choix des figures</span><select id="brpick"><option value="auto">Automatique (résonances pures)</option><option value="manuel">Manuel (liste cochée)</option></select></div>
-      <div class="field"><span>Afficher</span><select id="brshow"><option value="tout">Toutes les notes et les résonances</option><option value="pures">Seulement les figures pures</option><option value="res">Résonances seules</option><option value="notes">Notes tempérées seules</option></select></div>
+    else if(s[0]==='brpick')h+=`<div class="field"><span>Choix des figures</span><select id="brpick"><option value="auto">Automatique (résonances pures)</option><option value="manuel">Manuel (liste cochée)</option><option value="contemp">Contemplatif (mandalas qui évoluent)</option></select></div>
+      <div class="field" id="brshowf"><span>Afficher</span><select id="brshow"><option value="tout">Toutes les notes et les résonances</option><option value="pures">Seulement les figures pures</option><option value="res">Résonances seules</option><option value="notes">Notes tempérées seules</option></select></div>
       <div id="brlist" style="max-height:300px;overflow:auto;margin:4px 0 8px;font:11px/1.3 system-ui;border:1px solid #e8e4da1a;border-radius:6px;padding:4px 6px"></div>
       <div class="row" id="brseqb"><button id="brchd" title="Activé : « + » ajoute la note au dernier pas (accord joué ensemble) au lieu d’en créer un nouveau">Mode accord</button><button id="brcin">Vider l’inspiration</button><button id="brcex">Vider l’expiration</button><button id="brrev" title="L'expiration reprend les notes de l'inspiration en sens inverse">Expiration = inspiration inversée</button></div>
       <div class="row"><button id="brti" title="Joue l'inspiration seule, avec ses figures">▶ Inspiration</button><button id="brte" title="Joue l'expiration seule, avec ses figures">▶ Expiration</button><button id="brpa2" title="Pause de la séance (P)">Pause</button></div>`;
@@ -1865,6 +1932,7 @@ function buildPanel(){
   $('#brdrv').onchange=e=>{C.brDrive=e.target.value;save();brDriveSet();markSrc()};
   $('#brshk').onclick=()=>{C.brShake=!C.brShake;save();markSrc()};$('#brtxt').onclick=()=>{C.brText=!C.brText;save();markSrc()};
   $('#brgo').onclick=()=>useSource('souffle');$('#brpre').onclick=brPreset;
+  {const x=$('#brcxs');if(x)x.onchange=e=>{C.brCxSnd=e.target.value;save();markSrc()}}
   $('#brpick').onchange=e=>{const v=e.target.value;if(v==='manuel'&&!(C.brSeq&&C.brSeq.k===BR.ckey))brSeqInit();C.brPick=v;save();BR.listKey='';markSrc()};
   $('#brlist').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-io]');if(!b)return;e.preventDefault();brSeqToggle(b.dataset.io,+b.dataset.f);BR.listKey='';markSrc()});
   const brMan=()=>{if(!(C.brPick==='manuel'&&C.brSeq&&C.brSeq.k===BR.ckey))brSeqInit()};
@@ -1910,7 +1978,7 @@ function markSrc(){
   {const bi=$('#brinst2');if(bi){bi.value=C.brInst;$('#brbg').value=C.brBg;$('#brdrv').value=C.brDrive;$('#brshk').classList.toggle('on',!!C.brShake);$('#brtxt').classList.toggle('on',!!C.brText);
     $('#brgo').textContent=AU.kind==='souffle'?'Recommencer la séance':'Commencer la séance';
     const vis=(k,v)=>{const r=$('#r_'+k);if(r)r.parentNode.style.display=v?'flex':'none'};vis('brNotes',C.brInst==='hang'||C.brInst==='flute');vis('brVol',C.brInst!=='aucun');vis('brBgVol',C.brBg!=='aucun');vis('brNotes',C.brDrive==='musique'&&(C.brInst==='hang'||C.brInst==='flute'));
-    const au=C.brPick!=='manuel';for(const k of['brBase','brFig','brStep'])vis(k,au);$('#brseqb').style.display=au?'none':'flex';$('#brchd').classList.toggle('on',!!C.brChord);$('#brpa2').textContent=BR.paused?'Reprendre':'Pause';$('#brpick').value=C.brPick;$('#brshow').value=C.brShow;
+    const au=C.brPick==='auto',ct=C.brPick==='contemp';for(const k of['brBase','brFig','brStep'])vis(k,au);vis('brPur',!ct);vis('brCx',ct);{const f=$('#brcxsf');if(f){f.style.display=ct?'flex':'none';$('#brcxs').value=C.brCxSnd}}$('#brseqb').style.display=C.brPick==='manuel'?'flex':'none';$('#brlist').style.display=ct?'none':'';$('#brshowf').style.display=ct?'none':'flex';$('#brchd').classList.toggle('on',!!C.brChord);$('#brpa2').textContent=BR.paused?'Reprendre':'Pause';$('#brpick').value=C.brPick;$('#brshow').value=C.brShow;
     $('#brcol').classList.toggle('on',!!C.brColOn);for(const id of['#brcolr1','#brcolr2'])$(id).style.display=C.brColOn?'flex':'none';vis('brColI',C.brColOn);
     $('#brcolp').value=C.brColP;$('#brci').value=C.brColIn;$('#brce').value=C.brColEx}}
   for(const k of['patina','plLum']){const r=$('#r_'+k);if(r)r.parentNode.style.display=C.sandCol==4?'flex':'none'}
@@ -1929,6 +1997,7 @@ $('#tsnap').onclick=()=>{C.toneSnap=!C.toneSnap;save();markSrc()};
 $('#brinst').onchange=e=>brSetInst(e.target.value);$('#brre').onclick=()=>useSource('souffle');$('#brpa').onclick=brPause;
 buildPanel();
 document.querySelectorAll('[data-src]').forEach(b=>b.addEventListener('click',()=>useSource(b.dataset.src)));
+$('#tourBr').onclick=tourBreath;$('#tourSkip').onclick=tourSkip;$('#endc .x').onclick=endHide;
 $('#bset').onclick=()=>{$('#pan').classList.toggle('open');if($('#pan').classList.contains('open'))buildPanel();$('#bset').classList.toggle('on',$('#pan').classList.contains('open'))};
 $('#bfz').onclick=()=>{frozen=!frozen;markSrc()};
 function toggleFS(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen().catch(()=>toast('Le plein écran est refusé par ce navigateur.',4000))}
